@@ -13,11 +13,13 @@ import dev.tpp.debugger.engine.tests.TestRunner
 import dev.tpp.debugger.engine.tests.TestState
 import dev.tpp.debugger.engine.tests.Trouble
 import dev.tpp.debugger.engine.wire.Way
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -89,22 +91,35 @@ class RawLoopbackTest {
         }
 
     @Test
-    fun aStoppedTestSetsTheIntervalBack() = limitTestInterrupted { _, run -> run.cancel() }
+    fun aStoppedTestSetsTheIntervalBack() =
+        limitTestInterrupted { _, run ->
+            run.cancel()
+        }
 
     @Test
     fun aLostLinkDoesNotKeepTheIntervalOfTheTest() =
         limitTestInterrupted { session, run ->
-            session.cut(500)
+            session.faults.cut = true
             run.cancel()
         }
 
-    private fun limitTestInterrupted(interrupt: suspend (DebugSession, Job) -> Unit) =
+    /** Calls [interrupt] at the worst moment: the device has taken 1 ms and has not answered yet. */
+    private fun limitTestInterrupted(interrupt: (DebugSession, Job) -> Unit) =
         withDevice(RAW_THERMOMETER, ::rawDevice) { session, device ->
             session.call(call, call.request.encode(mapOf("ms" to "150")))
             coroutineScope {
-                val run = launch(Dispatchers.Default) { TestRunner(session).run() }
-                while (device.intervalMs != 1L) yield()
-                interrupt(session, run)
+                val taken = CompletableDeferred<Unit>()
+                val run = launch(Dispatchers.Default, CoroutineStart.LAZY) { TestRunner(session).run() }
+                device.onInterval = { ms ->
+                    if (ms == 1L && !taken.isCompleted) {
+                        interrupt(session, run)
+                        taken.complete(Unit)
+                    }
+                }
+                run.start()
+                taken.await()
+                delay(500)
+                session.faults.cut = false
                 run.join()
             }
             assertEquals(150L, device.intervalMs)

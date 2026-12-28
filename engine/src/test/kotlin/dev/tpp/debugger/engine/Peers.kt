@@ -42,6 +42,10 @@ class Device(
     @Volatile
     var intervalMs = 200L
 
+    /** Is called with each interval that it takes, before it answers. */
+    @Volatile
+    var onInterval: (Long) -> Unit = {}
+
     /** The calls that its handlers served. */
     val served = AtomicInteger()
 }
@@ -73,6 +77,7 @@ suspend fun rawDevice(
         if (ms == 0L) throw CallFailed(LinkStatus.INVALID_ARGUMENT)
         device.served.incrementAndGet()
         device.intervalMs = ms
+        device.onInterval(ms)
         request.payload
     }
     scope.launch {

@@ -2,7 +2,6 @@ package dev.tpp.debugger
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -15,8 +14,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import dev.tpp.debugger.engine.contract.ProtoContract
 import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
 import dev.tpp.debugger.engine.session.Status
@@ -96,17 +93,6 @@ class ScreensTest {
         rule.onNodeWithText("Resume").performClick()
         assertNull(state.frozen)
         rule.onNodeWithContentDescription("Mark this moment").assertIsDisplayed()
-    }
-
-    @Test
-    fun theLastRowScrollsClearOfTheToolbar() {
-        val events = Fixtures.events(false)
-        rule.setContent { DebuggerTheme { TrafficScreen(Fixtures.view(), TrafficState(), TrafficActions()) } }
-        rule.onNode(hasScrollAction() and hasSetTextAction().not()).performScrollToIndex(events.size + 2)
-        rule.onNode(hasScrollAction() and hasSetTextAction().not()).performTouchInput { swipeUp() }
-        val row = rule.onNodeWithText(events.first().says).getUnclippedBoundsInRoot()
-        val toolbar = rule.onNodeWithText("Pause").getUnclippedBoundsInRoot()
-        assertTrue(row.bottom < toolbar.top, "row ends at ${row.bottom}, toolbar begins at ${toolbar.top}")
     }
 
     @Test

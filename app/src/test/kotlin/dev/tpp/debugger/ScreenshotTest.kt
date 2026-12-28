@@ -1,14 +1,10 @@
 package dev.tpp.debugger
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
-import dev.tpp.debugger.app.MainBar
+import dev.tpp.debugger.app.MainFrame
 import dev.tpp.debugger.app.NothingYet
 import dev.tpp.debugger.bluetooth.Heard
 import dev.tpp.debugger.engine.contract.ProtoContract
@@ -74,7 +70,7 @@ class ScreenshotTest(
         rule.mainClock.autoAdvance = false
         rule.setContent {
             DebuggerTheme(dark) {
-                Scaffold(bottomBar = { MainBar(tab) {} }) { insets -> Box(Modifier.padding(insets)) { content() } }
+                MainFrame(tab.root, tab, {}) { content() }
             }
         }
         rule.mainClock.advanceTimeBy(SETTLE_MS)

@@ -4,6 +4,7 @@ import androidx.activity.viewModels
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
@@ -53,7 +54,7 @@ class AppTest {
     @Test
     fun itStartsWithDiscoverAndAsksForBluetooth() {
         rule.onNodeWithText("Allow Bluetooth").assertExists()
-        rule.onNodeWithText("Health").performClick()
+        rule.onNodeWithContentDescription("Health").performClick()
         rule.onNodeWithText("Nothing to show yet").assertExists()
     }
 
@@ -67,12 +68,12 @@ class AppTest {
         tapWhenThere("127.0.0.1:$board")
         tapWhenThere("Start debugging")
         waitFor("No problems found")
-        tapWhenThere("Traffic")
+        open("Traffic")
         waitFor("Reading")
-        tapWhenThere("Calls")
+        open("Calls")
         tapWhenThere("Send")
         waitFor("OK")
-        tapWhenThere("Tools")
+        open("Tools")
         tapWhenThere("End-to-end tests")
         tapWhenThere("Run all tests")
         waitFor("6 of 6 passed")
@@ -113,7 +114,13 @@ class AppTest {
         }
     }
 
-    /** Taps the last one: the navigation bar comes after the screen, which may use the same word. */
+    /** Opens a place of the navigation bar, which shows only its icon until then. */
+    private fun open(place: String) {
+        rule.onNodeWithContentDescription(place).performClick()
+        settle()
+    }
+
+    /** Taps the last one, because a title may use the same words. */
     private fun tapWhenThere(text: String) {
         waitFor(text)
         rule.onAllNodesWithText(text).onLast().performClick()

@@ -1,104 +1,133 @@
 package dev.tpp.debugger.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
 private const val BOX = 24f
-private const val STROKE = 2f
 
-/** The line icons of the design, 24 by 24 with a stroke of 2. They take the colour of the content around them. */
+/**
+ * The icons of the app: Google's Material icons in their rounded style, from androidx.compose.material 1.7.8,
+ * Copyright The Android Open Source Project, Apache License 2.0. Only the shapes that the app uses are here, because the
+ * whole library has thousands. They take the colour of the content around them. The places of the navigation bar are
+ * in [TabIcons].
+ */
 object AppIcons {
-    /** Health. */
-    val Health: ImageVector by lazy { line("Health", "M3 12h4l3-8 4 16 3-8h4") }
+    /** A device. */
+    val Board: ImageVector by lazy { shape("Board", "M14 9h-4c-0.55 0 -1 0.45 -1 1v4c0 0.55 0.45 1 1 1h4c0.55 0 1 -0.45 1 -1v-4c0 -0.55 -0.45 -1 -1 -1zM13 13h-2v-2h2v2zM21 10c0 -0.55 -0.45 -1 -1 -1h-1L19 7c0 -1.1 -0.9 -2 -2 -2h-2L15 4c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v1h-2L11 4c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v1L7 5c-1.1 0 -2 0.9 -2 2v2L4 9c-0.55 0 -1 0.45 -1 1s0.45 1 1 1h1v2L4 13c-0.55 0 -1 0.45 -1 1s0.45 1 1 1h1v2c0 1.1 0.9 2 2 2h2v1c0 0.55 0.45 1 1 1s1 -0.45 1 -1v-1h2v1c0 0.55 0.45 1 1 1s1 -0.45 1 -1v-1h2c1.1 0 2 -0.9 2 -2v-2h1c0.55 0 1 -0.45 1 -1s-0.45 -1 -1 -1h-1v-2h1c0.55 0 1 -0.45 1 -1zM16 17L8 17c-0.55 0 -1 -0.45 -1 -1L7 8c0 -0.55 0.45 -1 1 -1h8c0.55 0 1 0.45 1 1v8c0 0.55 -0.45 1 -1 1z") }
 
-    /** Traffic. */
-    val Traffic: ImageVector by lazy { line("Traffic", "M4 6h10M4 12h16M4 18h7") }
+    /** Something about the connection itself. */
+    val Session: ImageVector by lazy { shape("Session", "M15.11 12.45L14 10.24l-3.11 6.21C10.73 16.79 10.38 17 10 17s-0.73 -0.21 -0.89 -0.55L7.38 13H2v5c0 1.1 0.9 2 2 2h16c1.1 0 2 -0.9 2 -2v-5h-6C15.62 13 15.27 12.79 15.11 12.45zM20 4H4C2.9 4 2 4.9 2 6v5h6c0.38 0 0.73 0.21 0.89 0.55L10 13.76l3.11 -6.21c0.34 -0.68 1.45 -0.68 1.79 0L16.62 11H22V6C22 4.9 21.1 4 20 4z") }
 
-    /** Calls. */
-    val Calls: ImageVector by lazy { line("Calls", "M4 12h15M13 6l6 6-6 6") }
+    /** The device sent it. */
+    val Received: ImageVector by lazy { shape("Received", "M15 18L15 18c0 -0.56 -0.45 -1 -1 -1H8.41L19.3 6.11c0.39 -0.39 0.39 -1.02 0 -1.41l0 0c-0.39 -0.39 -1.02 -0.39 -1.41 0L7 15.59V10c0 -0.55 -0.45 -1 -1 -1H6c-0.55 0 -1 0.45 -1 1V18c0 0.55 0.45 1 1 1H14C14.55 19 15 18.55 15 18z") }
 
-    /** Tools. */
-    val Tools: ImageVector by lazy { line("Tools", "M14.5 6.5a4 4 0 0 1 5-3.8l-2.6 2.6.3 2 2 .3 2.6-2.6a4 4 0 0 1-5.3 4.9L8 18.4a2 2 0 0 1-2.8-2.8l8.5-8.5") }
+    /** The phone sent it. */
+    val Sent: ImageVector by lazy { shape("Sent", "M9 6L9 6c0 0.56 0.45 1 1 1h5.59L4.7 17.89c-0.39 0.39 -0.39 1.02 0 1.41h0c0.39 0.39 1.02 0.39 1.41 0L17 8.41V14c0 0.55 0.45 1 1 1H18c0.55 0 1 -0.45 1 -1V6c0 -0.55 -0.45 -1 -1 -1H10C9.45 5 9 5.45 9 6z") }
 
-    /** Board. */
-    val Board: ImageVector by lazy { line("Board", "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4") }
+    /** Close, remove, or wrong. */
+    val Cross: ImageVector by lazy { shape("Cross", "M18.3 5.71c-0.39 -0.39 -1.02 -0.39 -1.41 0L12 10.59L7.11 5.7c-0.39 -0.39 -1.02 -0.39 -1.41 0c-0.39 0.39 -0.39 1.02 0 1.41L10.59 12L5.7 16.89c-0.39 0.39 -0.39 1.02 0 1.41c0.39 0.39 1.02 0.39 1.41 0L12 13.41l4.89 4.89c0.39 0.39 1.02 0.39 1.41 0c0.39 -0.39 0.39 -1.02 0 -1.41L13.41 12l4.89 -4.89c0.38 -0.38 0.38 -1.02 0 -1.4z") }
 
-    /** Received. */
-    val Received: ImageVector by lazy { line("Received", "M17 7L7 17M7 9v8h8") }
+    /** Back to the screen before. */
+    val Back: ImageVector by lazy { shape("Back", "M19 11H7.83l4.88 -4.88c0.39 -0.39 0.39 -1.03 0 -1.42c-0.39 -0.39 -1.02 -0.39 -1.41 0l-6.59 6.59c-0.39 0.39 -0.39 1.02 0 1.41l6.59 6.59c0.39 0.39 1.02 0.39 1.41 0c0.39 -0.39 0.39 -1.02 0 -1.41L7.83 13H19c0.55 0 1 -0.45 1 -1s-0.45 -1 -1 -1z") }
 
-    /** Sent. */
-    val Sent: ImageVector by lazy { line("Sent", "M7 17L17 7M9 7h8v8") }
+    /** Opens something. */
+    val Next: ImageVector by lazy { shape("Next", "M9.29 6.71c-0.39 0.39 -0.39 1.02 0 1.41L13.17 12l-3.88 3.88c-0.39 0.39 -0.39 1.02 0 1.41c0.39 0.39 1.02 0.39 1.41 0l4.59 -4.59c0.39 -0.39 0.39 -1.02 0 -1.41L10.7 6.7c-0.38 -0.38 -1.02 -0.38 -1.41 0.01z") }
 
-    /** Cross. */
-    val Cross: ImageVector by lazy { line("Cross", "M6 6l12 12M18 6L6 18") }
+    /** Goes to the place in question. */
+    val Forward: ImageVector by lazy { shape("Forward", "M5 13h11.17l-4.88 4.88c-0.39 0.39 -0.39 1.03 0 1.42c0.39 0.39 1.02 0.39 1.41 0l6.59 -6.59c0.39 -0.39 0.39 -1.02 0 -1.41l-6.58 -6.6c-0.39 -0.39 -1.02 -0.39 -1.41 0c-0.39 0.39 -0.39 1.02 0 1.41L16.17 11H5c-0.55 0 -1 0.45 -1 1s0.45 1 1 1z") }
 
-    /** Back. */
-    val Back: ImageVector by lazy { line("Back", "M19 12H5M11 6l-6 6 6 6") }
+    /** Find. */
+    val Search: ImageVector by lazy { shape("Search", "M15.5 14h-0.79l-0.28 -0.27c1.2 -1.4 1.82 -3.31 1.48 -5.34c-0.47 -2.78 -2.79 -5 -5.59 -5.34c-4.23 -0.52 -7.79 3.04 -7.27 7.27c0.34 2.8 2.56 5.12 5.34 5.59c2.03 0.34 3.94 -0.28 5.34 -1.48l0.27 0.28v0.79l4.25 4.25c0.41 0.41 1.08 0.41 1.49 0c0.41 -0.41 0.41 -1.08 0 -1.49L15.5 14zM9.5 14C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5S14 7.01 14 9.5S11.99 14 9.5 14z") }
 
-    /** Search. */
-    val Search: ImageVector by lazy { line("Search", "M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5L20 20") }
+    /** Stop the list. */
+    val Pause: ImageVector by lazy { shape("Pause", "M8 19c1.1 0 2 -0.9 2 -2L10 7c0 -1.1 -0.9 -2 -2 -2s-2 0.9 -2 2v10c0 1.1 0.9 2 2 2zM14 7v10c0 1.1 0.9 2 2 2s2 -0.9 2 -2L18 7c0 -1.1 -0.9 -2 -2 -2s-2 0.9 -2 2z") }
 
-    /** Pause. */
-    val Pause: ImageVector by lazy { line("Pause", "M9 5v14M15 5v14") }
+    /** Let the list go on. */
+    val Play: ImageVector by lazy { shape("Play", "M8 6.82v10.36c0 0.79 0.87 1.27 1.54 0.84l8.14 -5.18c0.62 -0.39 0.62 -1.29 0 -1.69L9.54 5.98C8.87 5.55 8 6.03 8 6.82z") }
 
-    /** Play. */
-    val Play: ImageVector by lazy { line("Play", "M8 5l11 7-11 7z") }
-
-    /** Flag. */
-    val Flag: ImageVector by lazy { line("Flag", "M6 21V4h11l-2 4 2 4H6") }
+    /** Mark a moment. */
+    val Flag: ImageVector by lazy { shape("Flag", "M14.4 6l-0.24 -1.2c-0.09 -0.46 -0.5 -0.8 -0.98 -0.8H6c-0.55 0 -1 0.45 -1 1v15c0 0.55 0.45 1 1 1s1 -0.45 1 -1v-6h5.6l0.24 1.2c0.09 0.47 0.5 0.8 0.98 0.8H19c0.55 0 1 -0.45 1 -1V7c0 -0.55 -0.45 -1 -1 -1h-4.6z") }
 
     /** Share. */
-    val Share: ImageVector by lazy { line("Share", "M12 15V3M8 7l4-4 4 4M5 13v7h14v-7") }
+    val Share: ImageVector by lazy { shape("Share", "M18 16.08c-0.76 0 -1.44 0.3 -1.96 0.77L8.91 12.7c0.05 -0.23 0.09 -0.46 0.09 -0.7s-0.04 -0.47 -0.09 -0.7l7.05 -4.11c0.54 0.5 1.25 0.81 2.04 0.81c1.66 0 3 -1.34 3 -3s-1.34 -3 -3 -3s-3 1.34 -3 3c0 0.24 0.04 0.47 0.09 0.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0 -3 1.34 -3 3s1.34 3 3 3c0.79 0 1.5 -0.31 2.04 -0.81l7.12 4.16c-0.05 0.21 -0.08 0.43 -0.08 0.65c0 1.61 1.31 2.92 2.92 2.92s2.92 -1.31 2.92 -2.92s-1.31 -2.92 -2.92 -2.92z") }
 
     /** Bluetooth. */
-    val Bluetooth: ImageVector by lazy { line("Bluetooth", "M7 7l10 10-5 4V3l5 4L7 17") }
+    val Bluetooth: ImageVector by lazy { shape("Bluetooth", "M17 7l-4.29 -4.29c-0.63 -0.63 -1.71 -0.19 -1.71 0.7v6.18L7.11 5.7c-0.39 -0.39 -1.02 -0.39 -1.41 0c-0.39 0.39 -0.39 1.02 0 1.41L10.59 12L5.7 16.89c-0.39 0.39 -0.39 1.02 0 1.41c0.39 0.39 1.02 0.39 1.41 0L11 14.41v6.18c0 0.89 1.08 1.34 1.71 0.71L17 17c0.39 -0.39 0.39 -1.02 0 -1.41L13.41 12L17 8.42c0.39 -0.39 0.39 -1.03 0 -1.42zM13 5.83l1.88 1.88L13 9.59L13 5.83zM14.88 16.29L13 18.17v-3.76l1.88 1.88z") }
 
-    /** Usb. */
-    val Usb: ImageVector by lazy { line("Usb", "M12 21V4M9 6l3-3 3 3M12 17l-5-3v-3M12 14l5-3V8M6 9h2M16 7h2") }
+    /** USB. */
+    val Usb: ImageVector by lazy { shape("Usb", "M18 7h-2c-0.55 0 -1 0.45 -1 1v2c0 0.55 0.45 1 1 1v2h-3V5h1c0.41 0 0.65 -0.47 0.4 -0.8l-2 -2.67c-0.2 -0.27 -0.6 -0.27 -0.8 0l-2 2.67c-0.25 0.33 -0.01 0.8 0.4 0.8h1v8H8v-2.07c0.83 -0.44 1.38 -1.36 1.14 -2.43c-0.17 -0.77 -0.77 -1.4 -1.52 -1.61C6.15 6.48 4.8 7.59 4.8 9c0 0.85 0.5 1.56 1.2 1.93V13c0 1.1 0.9 2 2 2h3v3.05c-0.86 0.45 -1.39 1.42 -1.13 2.49c0.18 0.75 0.79 1.38 1.54 1.58c1.46 0.39 2.8 -0.7 2.8 -2.12c0 -0.85 -0.49 -1.58 -1.2 -1.95V15h3c1.1 0 2 -0.9 2 -2v-2c0.55 0 1 -0.45 1 -1V8C19 7.45 18.55 7 18 7z") }
 
-    /** Network. */
-    val Network: ImageVector by lazy { line("Network", "M3 9a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9.5 16.5a3.6 3.6 0 0 1 5 0M12 20h.01") }
+    /** The network. */
+    val Network: ImageVector by lazy { shape("Network", "M2.06 10.06c0.51 0.51 1.32 0.56 1.87 0.1c4.67 -3.84 11.45 -3.84 16.13 -0.01c0.56 0.46 1.38 0.42 1.89 -0.09c0.59 -0.59 0.55 -1.57 -0.1 -2.1c-5.71 -4.67 -13.97 -4.67 -19.69 0c-0.65 0.52 -0.7 1.5 -0.1 2.1zM9.82 17.82l1.47 1.47c0.39 0.39 1.02 0.39 1.41 0l1.47 -1.47c0.47 -0.47 0.37 -1.28 -0.23 -1.59c-1.22 -0.63 -2.68 -0.63 -3.91 0c-0.57 0.31 -0.68 1.12 -0.21 1.59zM6.09 14.09c0.49 0.49 1.26 0.54 1.83 0.13c2.44 -1.73 5.72 -1.73 8.16 0c0.57 0.4 1.34 0.36 1.83 -0.13l0.01 -0.01c0.6 -0.6 0.56 -1.62 -0.13 -2.11c-3.44 -2.49 -8.13 -2.49 -11.58 0c-0.69 0.5 -0.73 1.51 -0.12 2.12z") }
 
-    /** Address. */
-    val Address: ImageVector by lazy { line("Address", "M4 5h16v5H4zM4 14h16v5H4zM8 7.5h.01M8 16.5h.01") }
+    /** A service at an address. */
+    val Address: ImageVector by lazy { shape("Address", "M19 13H5c-1.1 0 -2 0.9 -2 2v4c0 1.1 0.9 2 2 2h14c1.1 0 2 -0.9 2 -2v-4c0 -1.1 -0.9 -2 -2 -2zM7 19c-1.1 0 -2 -0.9 -2 -2s0.9 -2 2 -2s2 0.9 2 2s-0.9 2 -2 2zM19 3H5c-1.1 0 -2 0.9 -2 2v4c0 1.1 0.9 2 2 2h14c1.1 0 2 -0.9 2 -2V5c0 -1.1 -0.9 -2 -2 -2zM7 9c-1.1 0 -2 -0.9 -2 -2s0.9 -2 2 -2s2 0.9 2 2s-0.9 2 -2 2z") }
 
-    /** Check. */
-    val Check: ImageVector by lazy { line("Check", "M5 12.5l4.5 4.5L19 7.5") }
+    /** Right, or chosen. */
+    val Check: ImageVector by lazy { shape("Check", "M9 16.17L5.53 12.7c-0.39 -0.39 -1.02 -0.39 -1.41 0c-0.39 0.39 -0.39 1.02 0 1.41l4.18 4.18c0.39 0.39 1.02 0.39 1.41 0L20.29 7.71c0.39 -0.39 0.39 -1.02 0 -1.41c-0.39 -0.39 -1.02 -0.39 -1.41 0L9 16.17z") }
 
-    /** Plus. */
-    val Plus: ImageVector by lazy { line("Plus", "M12 5v14M5 12h14") }
+    /** The end-to-end tests. */
+    val Tests: ImageVector by lazy { shape("Tests", "M20 3H4C2.9 3 2 3.9 2 5v14c0 1.1 0.9 2 2 2h16c1.1 0 2 -0.9 2 -2V5C22 3.9 21.1 3 20 3zM9 17H6c-0.55 0 -1 -0.45 -1 -1c0 -0.55 0.45 -1 1 -1h3c0.55 0 1 0.45 1 1C10 16.55 9.55 17 9 17zM9 13H6c-0.55 0 -1 -0.45 -1 -1c0 -0.55 0.45 -1 1 -1h3c0.55 0 1 0.45 1 1C10 12.55 9.55 13 9 13zM9 9H6C5.45 9 5 8.55 5 8c0 -0.55 0.45 -1 1 -1h3c0.55 0 1 0.45 1 1C10 8.55 9.55 9 9 9zM18.7 11.12l-3.17 3.17c-0.39 0.39 -1.03 0.39 -1.42 0l-1.41 -1.42c-0.39 -0.39 -0.39 -1.02 0 -1.41c0.39 -0.39 1.02 -0.39 1.41 0l0.71 0.71l2.47 -2.47c0.39 -0.39 1.02 -0.39 1.41 0l0.01 0.01C19.09 10.1 19.09 10.74 18.7 11.12z") }
 
-    /** Star. */
-    val Star: ImageVector by lazy { line("Star", "M12 4l2.3 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.8 2.7 1.1-5.4-4-3.7 5.4-.6z") }
+    /** Make trouble on purpose. */
+    val Break: ImageVector by lazy { shape("Break", "M19 8h-1.81c-0.45 -0.78 -1.07 -1.45 -1.82 -1.96l0.93 -0.93c0.39 -0.39 0.39 -1.02 0 -1.41c-0.39 -0.39 -1.02 -0.39 -1.41 0l-1.47 1.47C12.96 5.06 12.49 5 12 5s-0.96 0.06 -1.41 0.17L9.11 3.7c-0.39 -0.39 -1.02 -0.39 -1.41 0c-0.39 0.39 -0.39 1.02 0 1.41l0.92 0.93C7.88 6.55 7.26 7.22 6.81 8L5 8c-0.55 0 -1 0.45 -1 1s0.45 1 1 1h1.09c-0.05 0.33 -0.09 0.66 -0.09 1v1L5 12c-0.55 0 -1 0.45 -1 1s0.45 1 1 1h1v1c0 0.34 0.04 0.67 0.09 1L5 16c-0.55 0 -1 0.45 -1 1s0.45 1 1 1h1.81c1.04 1.79 2.97 3 5.19 3s4.15 -1.21 5.19 -3L19 18c0.55 0 1 -0.45 1 -1s-0.45 -1 -1 -1h-1.09c0.05 -0.33 0.09 -0.66 0.09 -1v-1h1c0.55 0 1 -0.45 1 -1s-0.45 -1 -1 -1h-1v-1c0 -0.34 -0.04 -0.67 -0.09 -1L19 10c0.55 0 1 -0.45 1 -1s-0.45 -1 -1 -1zM13 16h-2c-0.55 0 -1 -0.45 -1 -1s0.45 -1 1 -1h2c0.55 0 1 0.45 1 1s-0.45 1 -1 1zM13 12h-2c-0.55 0 -1 -0.45 -1 -1s0.45 -1 1 -1h2c0.55 0 1 0.45 1 1s-0.45 1 -1 1z") }
 
-    /** Firmware. */
-    val Firmware: ImageVector by lazy { line("Firmware", "M13 3L5 14h6l-1 7 8-11h-6z") }
+    /** Firmware update. */
+    val Firmware: ImageVector by lazy { shape("Firmware", "M12.35 15.65l2.79 -2.79c0.31 -0.31 0.09 -0.85 -0.35 -0.85H13V4c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v8H9.21c-0.45 0 -0.67 0.54 -0.35 0.85l2.79 2.79c0.19 0.2 0.51 0.2 0.7 0.01zM21 3h-5.01c-0.54 0 -0.99 0.45 -0.99 0.99c0 0.55 0.45 0.99 0.99 0.99H20c0.55 0 1 0.45 1 1v12.03c0 0.55 -0.45 1 -1 1H4c-0.55 0 -1 -0.45 -1 -1V5.99c0 -0.55 0.45 -1 1 -1h4.01c0.54 0 0.99 -0.45 0.99 -0.99c0 -0.55 -0.45 -1 -0.99 -1H3c-1.1 0 -2 0.9 -2 2v14c0 1.1 0.9 2 2 2h18c1.1 0 2 -0.9 2 -2V5c0 -1.1 -0.9 -2 -2 -2z") }
 
     /** Save. */
-    val Save: ImageVector by lazy { line("Save", "M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14") }
+    val Save: ImageVector by lazy { shape("Save", "M19 13v5c0 0.55 -0.45 1 -1 1L6 19c-0.55 0 -1 -0.45 -1 -1v-5c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v6c0 1.1 0.9 2 2 2h14c1.1 0 2 -0.9 2 -2v-6c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1zM13 12.67l1.88 -1.88c0.39 -0.39 1.02 -0.39 1.41 0c0.39 0.39 0.39 1.02 0 1.41l-3.59 3.59c-0.39 0.39 -1.02 0.39 -1.41 0L7.7 12.2c-0.39 -0.39 -0.39 -1.02 0 -1.41c0.39 -0.39 1.02 -0.39 1.41 0L11 12.67L11 4c0 -0.55 0.45 -1 1 -1s1 0.45 1 1v8.67z") }
 
-    /** Lock. */
-    val Lock: ImageVector by lazy { line("Lock", "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2") }
+    /** Encryption. */
+    val Lock: ImageVector by lazy { shape("Lock", "M18 8h-1L17 6c0 -2.76 -2.24 -5 -5 -5S7 3.24 7 6v2L6 8c-1.1 0 -2 0.9 -2 2v10c0 1.1 0.9 2 2 2h12c1.1 0 2 -0.9 2 -2L20 10c0 -1.1 -0.9 -2 -2 -2zM12 17c-1.1 0 -2 -0.9 -2 -2s0.9 -2 2 -2s2 0.9 2 2s-0.9 2 -2 2zM9 8L9 6c0 -1.66 1.34 -3 3 -3s3 1.34 3 3v2L9 8z") }
 
-    /** Agent. */
-    val Agent: ImageVector by lazy { line("Agent", "M12 3v3M6 8h12v9H6zM9.5 12h.01M14.5 12h.01M9 21h6") }
-
-    private fun line(
-        name: String,
-        path: String,
-    ): ImageVector =
-        ImageVector
-            .Builder(name, BOX.dp, BOX.dp, BOX, BOX)
-            .addPath(
-                pathData = PathParser().parsePathString(path).toNodes(),
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = STROKE,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ).build()
+    /** The tools of an agent. */
+    val Agent: ImageVector by lazy { shape("Agent", "M20 9V7c0 -1.1 -0.9 -2 -2 -2h-3c0 -1.66 -1.34 -3 -3 -3S9 3.34 9 5H6C4.9 5 4 5.9 4 7v2c-1.66 0 -3 1.34 -3 3c0 1.66 1.34 3 3 3v4c0 1.1 0.9 2 2 2h12c1.1 0 2 -0.9 2 -2v-4c1.66 0 3 -1.34 3 -3C23 10.34 21.66 9 20 9zM7.5 11.5C7.5 10.67 8.17 10 9 10s1.5 0.67 1.5 1.5S9.83 13 9 13S7.5 12.33 7.5 11.5zM15 17H9c-0.55 0 -1 -0.45 -1 -1v0c0 -0.55 0.45 -1 1 -1h6c0.55 0 1 0.45 1 1v0C16 16.55 15.55 17 15 17zM15 13c-0.83 0 -1.5 -0.67 -1.5 -1.5S14.17 10 15 10s1.5 0.67 1.5 1.5S15.83 13 15 13z") }
 }
+
+/** The icons of the navigation bar: an outline for a place, and the filled one for the place where the person is. */
+object TabIcons {
+    /** Health. */
+    val Health: ImageVector by lazy { shape("Health", "M20 4H4C2.9 4 2 4.9 2 6v3h2V6h16v3h2V6C22 4.9 21.1 4 20 4zM20 18H4v-3H2v3c0 1.1 0.9 2 2 2h16c1.1 0 2 -0.9 2 -2v-3h-2V18zM14.89 7.55c-0.34 -0.68 -1.45 -0.68 -1.79 0L10 13.76l-1.11 -2.21C8.72 11.21 8.38 11 8 11H2v2h5.38l1.72 3.45C9.28 16.79 9.62 17 10 17s0.72 -0.21 0.89 -0.55L14 10.24l1.11 2.21C15.28 12.79 15.62 13 16 13h6v-2h-5.38L14.89 7.55z") }
+
+    /** Health, chosen. */
+    val HealthFilled: ImageVector by lazy { shape("HealthFilled", "M15.11 12.45L14 10.24l-3.11 6.21C10.73 16.79 10.38 17 10 17s-0.73 -0.21 -0.89 -0.55L7.38 13H2v5c0 1.1 0.9 2 2 2h16c1.1 0 2 -0.9 2 -2v-5h-6C15.62 13 15.27 12.79 15.11 12.45zM20 4H4C2.9 4 2 4.9 2 6v5h6c0.38 0 0.73 0.21 0.89 0.55L10 13.76l3.11 -6.21c0.34 -0.68 1.45 -0.68 1.79 0L16.62 11H22V6C22 4.9 21.1 4 20 4z") }
+
+    /** Traffic. */
+    val Traffic: ImageVector by lazy { shape("Traffic", "M15 4v7L5.17 11L4 12.17L4 4h11m1 -2L3 2c-0.55 0 -1 0.45 -1 1v14l4 -4h10c0.55 0 1 -0.45 1 -1L17 3c0 -0.55 -0.45 -1 -1 -1zM21 6h-2v9L6 15v2c0 0.55 0.45 1 1 1h11l4 4L22 7c0 -0.55 -0.45 -1 -1 -1z") }
+
+    /** Traffic, chosen. */
+    val TrafficFilled: ImageVector by lazy { shape("TrafficFilled", "M20 6h-1v8c0 0.55 -0.45 1 -1 1L6 15v1c0 1.1 0.9 2 2 2h10l4 4L22 8c0 -1.1 -0.9 -2 -2 -2zM17 11L17 4c0 -1.1 -0.9 -2 -2 -2L4 2c-1.1 0 -2 0.9 -2 2v13l4 -4h9c1.1 0 2 -0.9 2 -2z") }
+
+    /** Calls. */
+    val Calls: ImageVector by lazy { shape("Calls", "M4.01 6.03l7.51 3.22l-7.52 -1l0.01 -2.22m7.5 8.72L4 17.97v-2.22l7.51 -1M2.01 3L2 10l15 2l-15 2l0.01 7L23 12L2.01 3z") }
+
+    /** Calls, chosen. */
+    val CallsFilled: ImageVector by lazy { shape("CallsFilled", "M3.4 20.4l17.45 -7.48c0.81 -0.35 0.81 -1.49 0 -1.84L3.4 3.6c-0.66 -0.29 -1.39 0.2 -1.39 0.91L2 9.12c0 0.5 0.37 0.93 0.87 0.99L17 12L2.87 13.88c-0.5 0.07 -0.87 0.5 -0.87 1l0.01 4.61c0 0.71 0.73 1.2 1.39 0.91z") }
+
+    /** Tools. */
+    val Tools: ImageVector by lazy { shape("Tools", "M22.61 18.99l-9.08 -9.08c0.93 -2.34 0.45 -5.1 -1.44 -7C9.79 0.61 6.21 0.4 3.66 2.26L7.5 6.11L6.08 7.52L2.25 3.69C0.39 6.23 0.6 9.82 2.9 12.11c1.86 1.86 4.57 2.35 6.89 1.48l9.11 9.11c0.39 0.39 1.02 0.39 1.41 0l2.3 -2.3c0.4 -0.38 0.4 -1.01 0 -1.41zM19.61 20.59l-9.46 -9.46c-0.61 0.45 -1.29 0.72 -2 0.82c-1.36 0.2 -2.79 -0.21 -3.83 -1.25C3.37 9.76 2.93 8.5 3 7.26l3.09 3.09l4.24 -4.24l-3.09 -3.09c1.24 -0.07 2.49 0.37 3.44 1.31c1.08 1.08 1.49 2.57 1.24 3.96c-0.12 0.71 -0.42 1.37 -0.88 1.96l9.45 9.45l-0.88 0.89z") }
+
+    /** Tools, chosen. */
+    val ToolsFilled: ImageVector by lazy { shape("ToolsFilled", "M12.09 2.91C10.08 0.9 7.07 0.49 4.65 1.67L8.28 5.3c0.39 0.39 0.39 1.02 0 1.41L6.69 8.3c-0.39 0.4 -1.02 0.4 -1.41 0L1.65 4.67C0.48 7.1 0.89 10.09 2.9 12.1c1.86 1.86 4.58 2.35 6.89 1.48l7.96 7.96c1.03 1.03 2.69 1.03 3.71 0c1.03 -1.03 1.03 -2.69 0 -3.71L13.54 9.9c0.92 -2.34 0.44 -5.1 -1.45 -6.99z") }
+
+    /** Targets. */
+    val Targets: ImageVector by lazy { AppIcons.Board }
+
+    /** Targets, chosen: the same chip with a solid body, which the library does not have. */
+    val TargetsFilled: ImageVector by lazy { shape("TargetsFilled", "M14 9h-4c-0.55 0 -1 0.45 -1 1v4c0 0.55 0.45 1 1 1h4c0.55 0 1 -0.45 1 -1v-4c0 -0.55 -0.45 -1 -1 -1zM13 13h-2v-2h2v2zM21 10c0 -0.55 -0.45 -1 -1 -1h-1L19 7c0 -1.1 -0.9 -2 -2 -2h-2L15 4c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v1h-2L11 4c0 -0.55 -0.45 -1 -1 -1s-1 0.45 -1 1v1L7 5c-1.1 0 -2 0.9 -2 2v2L4 9c-0.55 0 -1 0.45 -1 1s0.45 1 1 1h1v2L4 13c-0.55 0 -1 0.45 -1 1s0.45 1 1 1h1v2c0 1.1 0.9 2 2 2h2v1c0 0.55 0.45 1 1 1s1 -0.45 1 -1v-1h2v1c0 0.55 0.45 1 1 1s1 -0.45 1 -1v-1h2c1.1 0 2 -0.9 2 -2v-2h1c0.55 0 1 -0.45 1 -1s-0.45 -1 -1 -1h-1v-2h1c0.55 0 1 -0.45 1 -1z", PathFillType.EvenOdd) }
+}
+
+private fun shape(
+    name: String,
+    path: String,
+    fill: PathFillType = PathFillType.NonZero,
+): ImageVector =
+    ImageVector
+        .Builder(name, BOX.dp, BOX.dp, BOX, BOX)
+        .addPath(PathParser().parsePathString(path).toNodes(), pathFillType = fill, fill = SolidColor(Color.Black))
+        .build()

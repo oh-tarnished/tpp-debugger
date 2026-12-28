@@ -2,7 +2,7 @@ package dev.tpp.debugger.model
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.graphics.vector.ImageVector
-import dev.tpp.debugger.ui.AppIcons
+import dev.tpp.debugger.ui.TabIcons
 
 /** The five places of the navigation bar. */
 enum class Tab(
@@ -27,15 +27,26 @@ enum class Tab(
     TARGETS("Targets", Screen.Targets),
     ;
 
-    /** The icon of the place. */
+    /** The icon of the place, while the person is somewhere else. */
     val icon: ImageVector
         get() =
             when (this) {
-                HEALTH -> AppIcons.Health
-                TRAFFIC -> AppIcons.Traffic
-                CALLS -> AppIcons.Calls
-                TOOLS -> AppIcons.Tools
-                TARGETS -> AppIcons.Board
+                HEALTH -> TabIcons.Health
+                TRAFFIC -> TabIcons.Traffic
+                CALLS -> TabIcons.Calls
+                TOOLS -> TabIcons.Tools
+                TARGETS -> TabIcons.Targets
+            }
+
+    /** The icon of the place, while the person is there. */
+    val chosenIcon: ImageVector
+        get() =
+            when (this) {
+                HEALTH -> TabIcons.HealthFilled
+                TRAFFIC -> TabIcons.TrafficFilled
+                CALLS -> TabIcons.CallsFilled
+                TOOLS -> TabIcons.ToolsFilled
+                TARGETS -> TabIcons.TargetsFilled
             }
 }
 

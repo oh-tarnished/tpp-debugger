@@ -1,7 +1,7 @@
 package dev.tpp.debugger.screens
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -10,9 +10,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,9 +43,6 @@ import dev.tpp.debugger.ui.TargetChip
 import dev.tpp.debugger.ui.block
 import dev.tpp.debugger.ui.clockOf
 
-/** The floating toolbar with its margin, and room above it, so that the last row scrolls clear of it. */
-private val ToolbarSpace = 112.dp
-
 /** What a person can do on the Traffic screen. */
 class TrafficActions(
     /** Opens the targets. */
@@ -61,7 +56,6 @@ class TrafficActions(
 )
 
 /** Everything that was sent and received, newest first. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TrafficScreen(
     view: SessionView,
@@ -69,19 +63,17 @@ fun TrafficScreen(
     actions: TrafficActions,
 ) {
     val shown = remember(view.events, state.query, state.filter, state.frozen) { state.shown(view.events) }
-    Box(Modifier.fillMaxSize()) {
-        Page(bottom = ToolbarSpace) {
-            block("target") { TargetChip(view.name, view.carrier, actions.targets) }
-            block("search") { SearchField(state) }
-            block("filter") {
-                Choices(Filter.entries.map(Filter::label), state.filter.ordinal, { state.filter = Filter.entries[it] })
-            }
-            if (shown.isEmpty()) {
-                block("nothing") { Note(if (view.events.isEmpty()) "Nothing was sent or received yet." else "Nothing matches. Try another word or filter.") }
-            }
-            itemsIndexed(shown, key = { _, event -> event.id }) { at, event -> EventRow(at, shown.size, event) { actions.open(event.id) } }
+    Page {
+        block("target") { TargetChip(view.name, view.carrier, actions.targets) }
+        block("search") { SearchField(state) }
+        block("actions") { Actions(state, view.events, actions) }
+        block("filter") {
+            Choices(Filter.entries.map(Filter::label), state.filter.ordinal, { state.filter = Filter.entries[it] })
         }
-        Toolbar(state, view.events, actions, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
+        if (shown.isEmpty()) {
+            block("nothing") { Note(if (view.events.isEmpty()) "Nothing was sent or received yet." else "Nothing matches. Try another word or filter.") }
+        }
+        itemsIndexed(shown, key = { _, event -> event.id }) { at, event -> EventRow(at, shown.size, event) { actions.open(event.id) } }
     }
 }
 
@@ -132,7 +124,7 @@ private fun EventRow(
                     event.way == Way.RECEIVED -> AppIcons.Received
                     event.way == Way.SENT -> AppIcons.Sent
                     event.name == "Mark" -> AppIcons.Flag
-                    else -> AppIcons.Health
+                    else -> AppIcons.Session
                 }
             val words =
                 when (event.way) {
@@ -146,26 +138,25 @@ private fun EventRow(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Stop the list, mark a moment, and share everything. */
 @Composable
-private fun Toolbar(
+private fun Actions(
     state: TrafficState,
     events: List<LogEvent>,
     actions: TrafficActions,
-    modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val paused = state.frozen != null
-    HorizontalFloatingToolbar(expanded = true, modifier = modifier, colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Button(
             onClick = { state.frozen = if (paused) null else events },
-            modifier = Modifier.heightIn(min = 48.dp),
-            colors = ButtonDefaults.buttonColors(colors.onPrimaryContainer, colors.primaryContainer),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            colors = ButtonDefaults.buttonColors(colors.primaryContainer, colors.onPrimaryContainer),
         ) {
             Icon(if (paused) AppIcons.Play else AppIcons.Pause, null, Modifier.size(20.dp))
             Text(if (paused) "Resume" else "Pause", Modifier.padding(start = 8.dp))
         }
-        IconButton(actions.mark) { Icon(AppIcons.Flag, "Mark this moment") }
-        IconButton(actions.share) { Icon(AppIcons.Share, "Save and share this recording") }
+        FilledTonalIconButton(actions.mark, Modifier.size(56.dp, 48.dp)) { Icon(AppIcons.Flag, "Mark this moment") }
+        FilledTonalIconButton(actions.share, Modifier.size(56.dp, 48.dp)) { Icon(AppIcons.Share, "Save and share this recording") }
     }
 }

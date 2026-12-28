@@ -96,7 +96,7 @@ private fun Verdict(
             if (show != null) {
                 Button(show, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(colors.onPrimaryContainer, colors.primaryContainer)) {
                     Text("Show me where")
-                    Icon(AppIcons.Calls, null, Modifier.padding(start = 8.dp).size(20.dp))
+                    Icon(AppIcons.Forward, null, Modifier.padding(start = 8.dp).size(20.dp))
                 }
             }
         }

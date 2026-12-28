@@ -28,8 +28,8 @@ fun ToolsScreen(
     Page {
         block { TargetChip(view.name, view.carrier, onTargets) }
         block { Title("Tools") }
-        item { Tool(0, "End-to-end tests", tests, AppIcons.Check) { onOpen(Screen.Tests) } }
-        item { Tool(1, "Break it", "Cut, lose, slow down, send wrong values", AppIcons.Cross) { onOpen(Screen.Break) } }
+        item { Tool(0, "End-to-end tests", tests, AppIcons.Tests) { onOpen(Screen.Tests) } }
+        item { Tool(1, "Break it", "Cut, lose, slow down, send wrong values", AppIcons.Break) { onOpen(Screen.Break) } }
         item { Tool(2, "Firmware update", NOT_YET, AppIcons.Firmware) }
         item { Tool(3, "Save from the board", NOT_YET, AppIcons.Save) }
         item { Tool(4, "Encryption", NOT_YET, AppIcons.Lock) }
@@ -57,6 +57,6 @@ private fun Tool(
         least = 88.dp,
         onClick = onClick,
         leading = { IconTile(icon) },
-        trailing = if (onClick == null) null else ({ Icon(AppIcons.Calls, null) }),
+        trailing = if (onClick == null) null else ({ Icon(AppIcons.Next, null) }),
     )
 }

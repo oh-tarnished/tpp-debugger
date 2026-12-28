@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pulse of the Health screen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="54"
+    android:viewportHeight="54">
+    <path
+        android:pathData="M18,27h4l3,-8l4,16l3,-8h4"
+        android:strokeWidth="2.6"
+        android:strokeColor="#2B1F00"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

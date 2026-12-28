@@ -1,0 +1,104 @@
+<p align="center"><img src="docs/assets/logo.svg" alt="The Protobuf Project" width="140"></p>
+
+<h1 align="center">Protobuf Debugger</h1>
+
+<p align="center">An Android app that shows what a device says, message by message,<br>and tests the device against its own contract.</p>
+
+> **Status: draft, version 0.1.2.** It works in tests on a computer, against a real Link peer over UDP on the same
+> machine. **The app has not yet been used on a phone with a device.** Its Bluetooth part is compiled and checked by
+> lint only.
+
+It is one debugger for every repository of [The Protobuf Project](https://github.com/the-protobuf-project). Today it
+speaks [Link](https://github.com/the-protobuf-project/link), the project's message link between a device and anything
+else. USB, gRPC and MCP are listed in the app as not available yet.
+
+<p align="center">
+<img src="screenshots/health-light.png" alt="Health: no problems found, messages per second, and the counts" width="200">
+<img src="screenshots/traffic-light.png" alt="Traffic: every message, newest first, with its value" width="200">
+<img src="screenshots/message-light.png" alt="One message: its bytes, its fields and how it travelled" width="200">
+<img src="screenshots/tests-light.png" alt="End-to-end tests made from the contract" width="200">
+</p>
+
+## What it does
+
+| Place | What you can do there |
+| --- | --- |
+| **Health** | See in one line whether the connection is fine, and what is wrong when it is not. |
+| **Traffic** | Read, search and filter every message. Pause the list, mark a moment, share a recording. |
+| **Calls** | Call the device with a form made from the contract. It warns before you send a value outside a rule. |
+| **Tools** | Run end-to-end tests made from the contract, or make trouble on purpose. |
+| **Targets** | Find devices over Bluetooth, add network addresses, open old recordings. |
+
+The [guide](docs/guide.md) goes through every screen.
+
+## Install
+
+There is no store release and no signed build. Build the APK as below, connect a phone with USB debugging on, then:
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+The phone needs Android 12 for network addresses and Android 13 for Bluetooth.
+
+## Build and test
+
+You need JDK 21 and the Android SDK with platform 37. Put their paths in `JAVA_HOME` and `ANDROID_HOME`. The Gradle
+wrapper gets everything else.
+
+```sh
+./gradlew :app:assembleDebug
+./gradlew :engine:test :app:testDebugUnitTest :app:lintDebug
+```
+
+83 tests pass. They run on the computer: no phone or emulator is needed. One of them starts the whole app, connects it to a
+thermometer over UDP on the same machine, and runs the end-to-end tests of the contract.
+
+This draws every screen again, light and dark, into [`screenshots`](screenshots):
+
+```sh
+./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true
+```
+
+## How it is built
+
+<p align="center"><img src="docs/assets/modules.svg" alt="The app's screens use the engine, which uses the Link runtime. Its packets go over Bluetooth LE or UDP to your device." width="900"></p>
+
+| Path | What it is |
+| --- | --- |
+| [`app`](app) | The screens, in Jetpack Compose with Material 3 Expressive. |
+| [`engine`](engine) | Contracts, packet reading, the event log, sessions, tests. Plain Kotlin, no Android. |
+| [`bluetooth`](bluetooth) | Finds devices and connects to them over Bluetooth LE. |
+| [`link`](link) | Compiles the Link runtime from `runtime/sources`. |
+| [`runtime`](runtime) | A copy of [runtime-kotlin](https://github.com/the-protobuf-project/runtime-kotlin) at one fixed commit. Do not edit it. |
+| [`tools`](tools) | Scripts that refresh the runtime and the built-in contract. |
+| [`screenshots`](screenshots) | Every screen, drawn by the tests. |
+
+## Documentation
+
+| Page | Read it to |
+| --- | --- |
+| [Guide](docs/guide.md) | Use the app, screen by screen |
+| [Contracts](docs/contracts.md) | Teach the app your own service |
+| [Recordings](docs/recordings.md) | Read a shared recording with another program |
+| [Architecture](docs/architecture.md) | Change the code |
+
+## What is missing
+
+| Part | State |
+| --- | --- |
+| UDP | Works in tests against a real Link peer |
+| Bluetooth LE | Written and compiled, not tried on a phone |
+| Choosing your own `.proto` in the app | Not there: a contract is built into the app |
+| Encryption, firmware update, saving from the board | Not available yet |
+| USB, gRPC, MCP | Not available yet |
+| A timeline for each call | Planned |
+
+## Privacy
+
+Addresses and recordings stay on the phone, and the app keeps them out of Android's backup. A recording leaves the
+phone only when you share it. Links are **not encrypted** yet, so use the app on networks that you trust.
+
+## License
+
+[Apache License 2.0](LICENSE). The icons are Google's Material icons; see [NOTICE](NOTICE).

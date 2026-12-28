@@ -1,0 +1,11 @@
+Protobuf Debugger
+Copyright The Protobuf Project
+
+This product includes work from others, under the Apache License 2.0:
+
+- Icons: the shapes in app/src/main/kotlin/dev/tpp/debugger/ui/Icons.kt come from Google's Material icons
+  (androidx.compose.material:material-icons-core and material-icons-extended 1.7.8), Copyright The Android Open Source
+  Project. The filled icon of Targets is changed: its chip has a solid body.
+- gradlew, gradlew.bat and gradle/wrapper: the Gradle wrapper.
+
+runtime/sources is a copy from runtime-kotlin, a repository of The Protobuf Project, under its own LICENSE file.

@@ -79,6 +79,9 @@ sealed interface Screen {
     /** What can be debugged. */
     data object Targets : Screen
 
+    /** Add a contract from files. */
+    data object AddContract : Screen
+
     /** Find something to debug. */
     data object Discover : Screen
 
@@ -96,7 +99,7 @@ sealed interface Screen {
                 Traffic, is Message -> Tab.TRAFFIC
                 Calls -> Tab.CALLS
                 Tools, Tests, Break -> Tab.TOOLS
-                Targets, Discover, Diagnose, Examples -> Tab.TARGETS
+                Targets, AddContract, Discover, Diagnose, Examples -> Tab.TARGETS
             }
 }
 

@@ -23,7 +23,7 @@ import dev.tpp.debugger.engine.contract.RAW_THERMOMETER_NAME
 import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.engine.session.Target
 import dev.tpp.debugger.model.Address
-import dev.tpp.debugger.model.CONTRACTS
+import dev.tpp.debugger.model.BUILT_IN
 import dev.tpp.debugger.model.Found
 import dev.tpp.debugger.model.ScanStop
 import dev.tpp.debugger.ui.AppIcons
@@ -76,17 +76,18 @@ private class Candidate(
 private fun candidates(
     found: Found,
     addresses: List<Address>,
+    contracts: List<Contract>,
     place: Place,
 ): List<Candidate> {
+    val usual = BUILT_IN.last()
     val radio =
         found.heard.map { heard ->
             val raw = heard.target.name == RAW_THERMOMETER_NAME
-            Candidate(heard.target, "Bluetooth, ${heard.strength} dBm", if (raw) RAW_THERMOMETER else CONTRACTS.last())
+            Candidate(heard.target, "Bluetooth, ${heard.strength} dBm", if (raw) RAW_THERMOMETER else usual)
         }
     val network =
         addresses.map { address ->
-            val contract = CONTRACTS.firstOrNull { it.id == address.contractId } ?: CONTRACTS.last()
-            Candidate(address.target(), "UDP, an address you added", contract)
+            Candidate(address.target(), "UDP, an address you added", contracts.firstOrNull { it.id == address.contractId } ?: usual)
         }
     return when (place) {
         Place.ALL -> radio + network
@@ -102,11 +103,12 @@ fun DiscoverScreen(
     found: Found,
     addresses: List<Address>,
     actions: DiscoverActions,
+    contracts: List<Contract> = BUILT_IN,
     start: String? = null,
 ) {
     var place by rememberSaveable { mutableStateOf(Place.ALL) }
     var chosen by rememberSaveable { mutableStateOf(start) }
-    val rows = candidates(found, addresses, place)
+    val rows = candidates(found, addresses, contracts, place)
     val pick = rows.firstOrNull { it.target.id == chosen }
     Page {
         block { Title("Discover") }
@@ -130,7 +132,7 @@ fun DiscoverScreen(
                 )
             }
         }
-        if (pick != null) block("start") { StartCard(pick.target, pick.contract, actions.connect) }
+        if (pick != null) block("start") { StartCard(pick.target, pick.contract, contracts, actions.connect) }
         block {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BigButton("Add address", actions.add, Modifier.weight(1f), quiet = true)

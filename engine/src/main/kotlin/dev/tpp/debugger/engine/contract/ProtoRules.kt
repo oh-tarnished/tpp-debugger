@@ -1,5 +1,7 @@
 package dev.tpp.debugger.engine.contract
 
+import com.google.protobuf.ByteString
+import com.google.protobuf.Descriptors.Descriptor
 import com.google.protobuf.Descriptors.FieldDescriptor
 import com.google.protobuf.DynamicMessage
 import com.google.protobuf.Message
@@ -30,7 +32,7 @@ internal class ProtoRules(
         val required = REQUIRED in behaviour.varintList || REQUIRED in packed
         val bytes = options.getField(VALIDATE_FIELD).lengthDelimitedList.lastOrNull()
         if (bytes == null || rulesType == null) return Rules(required)
-        val all = DynamicMessage.parseFrom(rulesType, bytes)
+        val all = partly(rulesType, bytes)
         val typed = all.allFields.values.filterIsInstance<Message>().firstOrNull() ?: return Rules(required)
         return Rules(
             required = required,
@@ -44,7 +46,7 @@ internal class ProtoRules(
     private fun Message.rule(name: String): Any? =
         descriptorForType.findFieldByName(name)?.takeIf { !it.isRepeated && hasField(it) }?.let { getField(it) }
 
-    private fun Message.size(name: String): Int? = (rule(name) as? Number)?.toInt()
+    private fun Message.size(name: String): Int? = (rule(name) as? Number)?.toLong()?.let { if (it < 0) Int.MAX_VALUE else minOf(it, Int.MAX_VALUE.toLong()).toInt() }
 
     private fun Message.bound(
         name: String,
@@ -53,11 +55,17 @@ internal class ProtoRules(
     ): Bound? =
         when (val value = rule(name)) {
             is Message -> if (value.descriptorForType.fullName == DURATION) Bound(secondsOf(value), allowed) else null
-            is Float, is Double -> Bound(value.toString().toBigDecimal().movePointLeft(decimals), allowed)
+            is Float, is Double -> value.toString().toBigDecimalOrNull()?.let { Bound(it.movePointLeft(decimals), allowed) }
             is Number -> Bound(BigDecimal.valueOf(value.toLong()).movePointLeft(decimals), allowed)
             else -> null
         }
 }
+
+/** [bytes] as a [type], also when a required field is missing: the message is only shown. */
+internal fun partly(
+    type: Descriptor,
+    bytes: ByteString,
+): DynamicMessage = DynamicMessage.newBuilder(type).mergeFrom(bytes).buildPartial()
 
 /** The seconds of a Duration message. */
 internal fun secondsOf(duration: Message): BigDecimal {

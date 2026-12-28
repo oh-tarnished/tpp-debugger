@@ -35,7 +35,7 @@ internal class ProtoWriter(
                 values.keys.any { it.startsWith("$path.") } -> message.setField(field, build(field.messageType, values, "$path."))
             }
         }
-        return message.build()
+        return message.buildPartial()
     }
 
     private fun valueOf(

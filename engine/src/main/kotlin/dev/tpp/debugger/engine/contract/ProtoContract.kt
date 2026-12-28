@@ -1,101 +1,128 @@
 package dev.tpp.debugger.engine.contract
 
 import dev.tpp.link.core.LinkConfig
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 
 private const val PROTOBUF_CODEC = 1
 private const val STREAM_WINDOW = 4
-private const val DIGEST_BYTES = 4
-private const val HEX = 16
-
-private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
-
-private fun JsonObject.number(key: String): Int = getValue(key).jsonPrimitive.int
+private const val MEGABYTE = 1024 * 1024
+private const val BYTE_ORDER_MARK = 0xFEFF
+private val CLIENT_STREAMS = setOf("client_stream", "bidi_stream")
+private val SERVER_STREAMS = setOf("server_stream", "bidi_stream")
 
 /**
- * Makes a [Contract] from any service: the descriptor set of its .proto (with imports, and with source info for the
- * comments), and the contract file of protoc-gen-link, which holds the numbers on the wire.
+ * Makes a [Contract] from any .proto: the descriptor set (with imports, and with source info for the comments), and the
+ * contract file of protoc-gen-link, which holds the numbers on the wire. Both may come from anywhere, so both are checked
+ * in full, alone and against each other, before anything of them is used.
  */
 object ProtoContract {
-    /** Reads [descriptors] and [numbers]; an exception says what is missing or does not fit. */
+    /** The largest descriptor set that is read, in bytes. */
+    const val LARGEST_DESCRIPTORS: Int = 4 * MEGABYTE
+
+    /** The largest contract file that is read, in bytes. */
+    const val LARGEST_NUMBERS: Int = MEGABYTE
+
+    /** Reads [descriptors] and [numbers]; a [ContractProblem] says what is wrong. [own] marks a contract that a person added. */
     fun read(
         descriptors: ByteArray,
-        numbers: String,
+        numbers: ByteArray,
+        own: Boolean = false,
     ): Contract {
+        checkSizes(descriptors, numbers)
+        return try {
+            join(descriptors, numbers, own)
+        } catch (broken: RuntimeException) {
+            // The protobuf library links a damaged descriptor set with unchecked exceptions of several kinds.
+            refuse("The descriptor set is damaged: ${broken.javaClass.simpleName}. Make it again with protoc.")
+        }
+    }
+
+    private fun join(
+        descriptors: ByteArray,
+        numbers: ByteArray,
+        own: Boolean,
+    ): Contract {
+        val table = LinkNumbers.read(textOf(numbers))
         val files = ProtoFiles(descriptors)
-        val shapes = ProtoRules(files)
-        val root = Json.parseToJsonElement(numbers).jsonObject
-        val service = root.getValue("services").jsonArray.first().jsonObject
-        val items = service.getValue("items").jsonArray.map { it.jsonObject }
-        val fullName = service.text("full_name")
+        val rules = ProtoRules(files)
+        table.items.forEach { checkNames(it, files) }
+        val names = table.items.groupingBy { it.name }.eachCount()
+        val short = table.services.map { it.fullName.substringAfterLast('.') }
+        val labels = table.services.associate { service -> service.fullName to service.fullName.substringAfterLast('.').let { if (short.count(it::equals) == 1) it else service.fullName } }
+        val id = table.services.joinToString("+") { it.fullName }
         return Contract(
-            id = fullName,
-            title = fullName.substringAfterLast('.'),
-            source = service.text("file").substringAfterLast('/'),
-            about = service.text("doc"),
-            entries = items.map { entry(it, files, shapes) },
-            config = config(root, items),
+            id = if (own) "own:$id" else id,
+            title = labels.values.joinToString(" and "),
+            source = table.services.map { it.file.substringAfterLast('/') }.distinct().joinToString(" and "),
+            about = table.services.first().doc,
+            entries = table.items.map { entry(it, files, rules, if (names.getValue(it.name) == 1) it.name else "${labels[it.service]}.${it.name}") },
+            config = config(table),
+            own = own,
         )
     }
 
     /** The starter service of the Link repository, acme.thermo.v1.Thermometer. */
-    fun starter(): Contract {
-        fun resource(name: String) = checkNotNull(ProtoContract::class.java.getResourceAsStream("/contracts/$name")) { "no $name" }
-        val numbers = resource("thermo.link.json").use { it.readBytes().decodeToString() }
-        return resource("thermo.binpb").use { read(it.readBytes(), numbers) }
+    fun starter(): Contract = read(resource("thermo.binpb"), resource("thermo.link.json"))
+
+    private fun resource(name: String): ByteArray = checkNotNull(ProtoContract::class.java.getResourceAsStream("/contracts/$name")) { "no $name" }.use { it.readBytes() }
+
+    private fun checkSizes(
+        descriptors: ByteArray,
+        numbers: ByteArray,
+    ) {
+        if (descriptors.isEmpty()) refuse("The descriptor set is empty.")
+        if (numbers.isEmpty()) refuse("The .link.json is empty.")
+        if (descriptors.size > LARGEST_DESCRIPTORS) refuse("The descriptor set is larger than 4 MB, which is the limit of the app.")
+        if (numbers.size > LARGEST_NUMBERS) refuse("The .link.json is larger than 1 MB, which is the limit of the app.")
+    }
+
+    private fun textOf(numbers: ByteArray): String =
+        try {
+            numbers.decodeToString(throwOnInvalidSequence = true).removePrefix(BYTE_ORDER_MARK.toChar().toString())
+        } catch (_: CharacterCodingException) {
+            refuse("The .link.json is not a text file. Are the two files swapped?")
+        }
+
+    /** The number must be about the same method and messages as the descriptors. */
+    private fun checkNames(
+        item: NumberedItem,
+        files: ProtoFiles,
+    ) {
+        val method = files.methodOrNull(item.service, item.name) ?: refuse("The descriptor set has no ${item.fullName}. The two files are not from the same .proto.")
+        val same =
+            method.inputType.fullName == item.input &&
+                method.outputType.fullName == item.output &&
+                method.isClientStreaming == item.word in CLIENT_STREAMS &&
+                method.isServerStreaming == item.word in SERVER_STREAMS
+        if (!same) refuse("${item.name} takes or returns something else in the descriptor set. The two files are not from the same version.")
     }
 
     private fun entry(
-        item: JsonObject,
+        item: NumberedItem,
         files: ProtoFiles,
         rules: ProtoRules,
-    ): Entry {
-        fun shape(side: String) = ProtoShape(files.message(item.getValue(side).jsonObject.text("full_name")), files, rules)
-        return Entry(
-            id = item.number("id"),
-            channel = item.number("channel"),
-            name = item.text("full_name").substringAfterLast('.'),
-            kind =
-                when (item.text("kind")) {
-                    "topic" -> EntryKind.TOPIC
-                    "call" -> EntryKind.CALL
-                    "server_stream" -> EntryKind.SERVER_STREAM
-                    else -> EntryKind.OTHER_STREAM
-                },
-            doc = item.text("doc"),
-            request = shape("input"),
-            reply = shape("output"),
-            deadlineMs = item.number("deadline_ms"),
-            repeatable = item.getValue("idempotent").jsonPrimitive.boolean,
-            fromDevice = item.text("direction") == "device_to_host",
+        name: String,
+    ): Entry =
+        Entry(
+            id = item.id,
+            channel = item.channel,
+            name = name,
+            kind = item.kind,
+            doc = item.doc,
+            request = ProtoShape(files.message(item.input), files, rules),
+            reply = ProtoShape(files.message(item.output), files, rules),
+            deadlineMs = item.deadlineMs,
+            repeatable = item.repeatable,
+            fromDevice = item.fromDevice,
         )
-    }
 
-    private fun config(
-        root: JsonObject,
-        items: List<JsonObject>,
-    ): LinkConfig {
-        val digests = root.getValue("digests").jsonArray.map { digest(it.jsonPrimitive.content) }
-        val largest = items.flatMap { item -> listOf("input", "output").map { item.getValue(it).jsonObject.number("max_size") } }.max()
-        val streams = root.number("stream_window_needed") > 0
-        return LinkConfig(
-            channels = maxOf(LinkConfig().channels, root.number("channels_needed")),
-            maxMessage = maxOf(1, largest),
-            namesCount = digests.size - 1,
-            namesDigests = digests,
-            schemaDigest = root.getValue("schema_digest").jsonObject.getValue("u32").jsonPrimitive.long.toUInt(),
+    private fun config(table: LinkNumbers): LinkConfig =
+        LinkConfig(
+            channels = maxOf(LinkConfig().channels, table.channels),
+            maxMessage = maxOf(1, table.items.maxOf { it.largest }),
+            namesCount = table.digests.size - 1,
+            namesDigests = table.digests,
+            schemaDigest = table.schema,
             codecs = listOf(PROTOBUF_CODEC),
-            streamWindow = if (streams) STREAM_WINDOW else 0,
+            streamWindow = if (table.streams) STREAM_WINDOW else 0,
         )
-    }
-
-    /** The file writes a digest as its bytes on the wire, lowest first. */
-    private fun digest(hex: String): UInt = hex.chunked(2).take(DIGEST_BYTES).reversed().joinToString("").toUInt(HEX)
 }

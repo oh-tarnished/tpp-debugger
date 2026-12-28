@@ -2,6 +2,7 @@ package dev.tpp.debugger
 
 import dev.tpp.debugger.engine.contract.Contract
 import dev.tpp.debugger.engine.contract.Entry
+import dev.tpp.debugger.engine.contract.ProtoContract
 import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
 import dev.tpp.debugger.engine.health.Health
 import dev.tpp.debugger.engine.log.Counts
@@ -97,6 +98,12 @@ object Fixtures {
             work = work,
         )
     }
+
+    /** The bytes of a test file. */
+    fun file(name: String): ByteArray = checkNotNull(javaClass.getResourceAsStream("/contracts/$name")) { name }.use { it.readBytes() }
+
+    /** A contract with two services, as a person would add it. */
+    fun twoServices(): Contract = ProtoContract.read(file("two.binpb"), file("two.link.json"), own = true)
 
     /** Two ends of a call. */
     fun results(): List<CallResult> =

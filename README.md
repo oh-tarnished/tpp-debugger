@@ -37,7 +37,7 @@ The pictures come from the real screens, drawn by the tests with example data.
 | **Traffic** | Read, search and filter every message. Pause the list, mark a moment, share a recording. |
 | **Calls** | Call the device with a form made from the contract. It warns before you send a value outside a rule. |
 | **Tools** | Run end-to-end tests made from the contract, or make trouble on purpose. |
-| **Targets** | Find devices over Bluetooth, add network addresses, open old recordings. |
+| **Targets** | Find devices over Bluetooth, add network addresses, add your own contract, open old recordings. |
 
 The [guide](docs/guide.md) goes through every screen.
 
@@ -61,7 +61,7 @@ wrapper gets everything else.
 ./gradlew :engine:test :app:testDebugUnitTest :app:lintDebug
 ```
 
-101 tests pass. They run on the computer: no phone or emulator is needed. One of them starts the whole app, connects it to a
+125 tests pass. They run on the computer: no phone or emulator is needed. One of them starts the whole app, connects it to a
 thermometer over UDP on the same machine, and runs the end-to-end tests of the contract.
 
 This draws every screen again: the whole screens into [`screenshots`](screenshots), light and dark, and the pictures of
@@ -100,14 +100,14 @@ this documentation into `docs/assets/screens`:
 | --- | --- |
 | UDP | Works in tests against a real Link peer |
 | Bluetooth LE | Written and compiled, not tried on a phone |
-| Choosing your own `.proto` in the app | Not there: a contract is built into the app |
+| Your own contract, from files | Works in tests. Android's file picker itself has not been tried on a phone |
 | Encryption, firmware update, saving from the board | Not available yet |
 | USB, gRPC, MCP | Not available yet |
 | A timeline for each call | Planned |
 
 ## Privacy
 
-Addresses and recordings stay on the phone, and the app keeps them out of Android's backup. A recording leaves the
+Addresses, contracts and recordings stay on the phone, and the app keeps them out of Android's backup. A recording leaves the
 phone only when you share it. Links are **not encrypted** yet, so use the app on networks that you trust.
 
 ## License

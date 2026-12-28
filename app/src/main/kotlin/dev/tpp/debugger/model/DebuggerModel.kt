@@ -5,8 +5,6 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import dev.tpp.debugger.bluetooth.BluetoothConnector
 import dev.tpp.debugger.engine.contract.Contract
-import dev.tpp.debugger.engine.contract.ProtoContract
-import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
 import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.engine.session.DebugSession
 import dev.tpp.debugger.engine.session.Target
@@ -24,10 +22,7 @@ import kotlinx.coroutines.launch
 /** A device needs a moment after a Bluetooth disconnect before it can be found again. */
 private const val BETWEEN_CONNECTS_MS = 2000L
 
-/** The contracts that the app knows. */
-val CONTRACTS: List<Contract> by lazy { listOf(RAW_THERMOMETER, ProtoContract.starter()) }
-
-/** What the app holds for as long as it runs: the sessions, the addresses and the recordings. */
+/** What the app holds for as long as it runs: the sessions, the addresses, the contracts and the recordings. */
 class DebuggerModel(
     application: Application,
 ) : AndroidViewModel(application) {
@@ -44,6 +39,12 @@ class DebuggerModel(
 
     /** The added addresses. */
     val addresses: Addresses = Addresses(application)
+
+    /** The contracts that can be chosen. */
+    val contracts: Contracts = Contracts(application, scope)
+
+    /** The contract that the person is adding. */
+    val draft: ContractDraft = ContractDraft(application, scope, contracts)
 
     /** The saved recordings. */
     val recordings: Recordings = Recordings(application)
@@ -84,6 +85,11 @@ class DebuggerModel(
     /** Says goodbye to the device of [holder]. */
     fun disconnect(holder: SessionHolder) {
         scope.launch { holder.close() }
+    }
+
+    /** Deletes the contract [own] for good; sessions that use it go on until they end. */
+    fun deleteContract(own: OwnContract) {
+        scope.launch { contracts.delete(own) }
     }
 
     override fun onCleared() {

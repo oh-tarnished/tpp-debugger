@@ -3,6 +3,7 @@ package dev.tpp.debugger.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +33,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.tpp.debugger.theme.Mono
+
+/** One of [options] is chosen. Two fit beside each other; more get the room that their names need, on as many lines as it takes. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun NameChoices(
+    options: List<String>,
+    chosen: Int,
+    onChoose: (Int) -> Unit,
+) {
+    if (options.size <= 2) return Choices(options, chosen, onChoose)
+    val colors = MaterialTheme.colorScheme
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
+        options.forEachIndexed { at, option ->
+            ToggleButton(
+                checked = at == chosen,
+                onCheckedChange = { onChoose(at) },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton },
+                colors = ToggleButtonDefaults.colors(colors.surfaceContainerHigh, colors.onSurface),
+            ) {
+                Text(option, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
 
 /** A connected button group: exactly one of [options] is chosen. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

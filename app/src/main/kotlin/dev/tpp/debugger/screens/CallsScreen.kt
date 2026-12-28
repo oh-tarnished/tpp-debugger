@@ -25,9 +25,9 @@ import dev.tpp.debugger.engine.session.Outcome
 import dev.tpp.debugger.model.FormState
 import dev.tpp.debugger.model.SessionView
 import dev.tpp.debugger.ui.BigButton
-import dev.tpp.debugger.ui.Choices
 import dev.tpp.debugger.ui.GroupRow
 import dev.tpp.debugger.ui.Heading
+import dev.tpp.debugger.ui.NameChoices
 import dev.tpp.debugger.ui.Note
 import dev.tpp.debugger.ui.Page
 import dev.tpp.debugger.ui.Pill
@@ -58,7 +58,7 @@ fun CallsScreen(
             block { Note("This contract has no calls.") }
         } else {
             if (calls.size > 1) {
-                block { Choices(calls.map(Entry::name), calls.indexOf(entry), { form.chosen = calls[it].id }) }
+                block { NameChoices(calls.map(Entry::name), calls.indexOf(entry), { form.chosen = calls[it].id }) }
             }
             block { CallCard(entry, form, view, actions.send) }
         }

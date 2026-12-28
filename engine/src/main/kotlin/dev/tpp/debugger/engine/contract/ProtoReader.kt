@@ -1,9 +1,9 @@
 package dev.tpp.debugger.engine.contract
 
+import com.google.protobuf.ByteString
 import com.google.protobuf.Descriptors.Descriptor
 import com.google.protobuf.Descriptors.FieldDescriptor
 import com.google.protobuf.Descriptors.FieldDescriptor.JavaType
-import com.google.protobuf.DynamicMessage
 import com.google.protobuf.InvalidProtocolBufferException
 
 private const val WIRE_BITS = 3
@@ -16,6 +16,7 @@ private const val FIXED64 = 1
 private const val LENGTH = 2
 private const val FIXED32 = 5
 private const val DEEPEST = 16
+private const val MOST_ROWS = 2000
 
 /** Reads a protobuf payload field by field and keeps the place of every field: the parser of protobuf does not tell it. */
 internal class ProtoReader(
@@ -57,6 +58,7 @@ internal class ProtoReader(
         if (depth > DEEPEST) throw Broken("too many messages inside each other")
         val seen = HashSet<Int>()
         while (cursor.at < cursor.end) {
+            if (out.size > MOST_ROWS) throw Broken("it has more than $MOST_ROWS fields")
             val start = cursor.at
             val tag = varint(cursor)
             val number = (tag ushr WIRE_BITS).toInt()
@@ -92,7 +94,7 @@ internal class ProtoReader(
             out += DecodedField(path, "${end - body} bytes", known.meaning.ifEmpty { "Holds the fields below." }, place.start, body, group = true)
             message(field.messageType, Cursor(place.cursor.bytes, body, end), "$path.", out, place.depth + 1)
         } else {
-            val alone = DynamicMessage.parseFrom(field.containingType, place.cursor.bytes.copyOfRange(place.start, end))
+            val alone = partly(field.containingType, ByteString.copyFrom(place.cursor.bytes, place.start, end - place.start))
             val value = alone.getField(field)
             out += DecodedField(path, textOf(field, known, value), noteOf(known, value), place.start, end)
         }

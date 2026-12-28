@@ -89,7 +89,7 @@ fun SessionRoute(
                     navigator.open(Screen.Health)
                 },
             )
-        Screen.Discover, Screen.Examples, Screen.Targets -> Unit
+        Screen.AddContract, Screen.Discover, Screen.Examples, Screen.Targets -> Unit
     }
 }
 

@@ -24,12 +24,14 @@ import dev.tpp.debugger.ui.block
 fun DebuggerApp(model: DebuggerModel) {
     val navigator = model.navigator
     val current by model.current.collectAsStateWithLifecycle()
+    val known by model.contracts.known.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
     BackHandler(navigator.canGoBack) { navigator.back() }
     MainFrame(navigator.now, navigator.now.tab, { navigator.open(it.root) }) {
         when (val screen = navigator.now) {
             Screen.Discover -> DiscoverRoute(model) { adding = true }
             Screen.Targets -> TargetsRoute(model) { adding = true }
+            Screen.AddContract -> AddContractRoute(model)
             Screen.Examples -> ExamplesScreen(navigator::back) { navigator.open(Screen.Discover) }
             else -> {
                 val holder = current
@@ -39,6 +41,7 @@ fun DebuggerApp(model: DebuggerModel) {
     }
     if (adding) {
         AddressDialog(
+            contracts = known.all,
             onAdd = {
                 model.addresses.add(it)
                 adding = false

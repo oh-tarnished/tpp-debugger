@@ -10,6 +10,9 @@ import java.math.BigDecimal
 
 private val TENTH = BigDecimal("0.1")
 
+/** A longer text does not fit into a message of Link. */
+private const val LONGEST_TEXT = 65_535
+
 /** A value made from a rule, with the words for it. */
 internal class Sample(
     val field: Field,
@@ -62,7 +65,7 @@ private fun numbers(field: Field): List<Sample> {
 
 private fun texts(field: Field): List<Sample> {
     val longest = field.rules.maxLength
-    if (longest == null || field.type != FieldType.TEXT) return emptyList()
+    if (longest == null || longest >= LONGEST_TEXT || field.type != FieldType.TEXT) return emptyList()
     return listOf(longest to true, longest + 1 to false).map { (size, allowed) ->
         Sample(field, "a".repeat(size), "$size bytes", allowed)
     }

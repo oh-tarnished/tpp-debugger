@@ -53,6 +53,7 @@ class Entry(
  * @property about one sentence about the service
  * @property entries its topics, calls and streams
  * @property config the settings of a link that speaks it
+ * @property own whether a person added it to the app
  */
 class Contract(
     val id: String,
@@ -61,6 +62,7 @@ class Contract(
     val about: String,
     val entries: List<Entry>,
     val config: LinkConfig,
+    val own: Boolean = false,
 ) {
     /** What the device publishes. */
     val topics: List<Entry> = entries.filter { it.kind == EntryKind.TOPIC && it.fromDevice }

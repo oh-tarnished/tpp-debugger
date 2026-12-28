@@ -7,6 +7,7 @@ import java.math.BigDecimal
 import java.math.BigInteger
 
 private const val DEEPEST = 4
+private const val MOST_FIELDS = 400
 private const val INT_BITS = 32
 private const val LONG_BITS = 64
 
@@ -16,6 +17,7 @@ internal class ProtoShape(
     private val files: ProtoFiles,
     private val rules: ProtoRules,
 ) : Shape {
+    private var visited = 0
     override val name: String = type.name
     override val fields: List<Field> = leaves(type, "", 0)
     private val byPath = fields.associateBy { it.path }
@@ -36,6 +38,8 @@ internal class ProtoShape(
         depth: Int,
     ): List<Field> =
         type.fields.flatMap { field ->
+            // Messages inside messages multiply, so a small file could ask for millions of fields.
+            if (++visited > MOST_FIELDS) refuse("$name has more than $MOST_FIELDS fields, with the messages inside it. That is more than the app can show.")
             val path = prefix + field.name
             val opens = field.javaType == JavaType.MESSAGE && !field.isRepeated && field.messageType.fullName != DURATION
             if (opens && depth < DEEPEST) leaves(field.messageType, "$path.", depth + 1) else listOf(leaf(field, path))
@@ -55,7 +59,7 @@ internal class ProtoShape(
             decimals = decimals,
             meaning = files.commentOf(field),
             rules = limits,
-            start = startOf(kind, limits),
+            start = if (field.realContainingOneof == null) startOf(kind, limits) else "",
             choices = if (kind == FieldType.CHOICE) field.enumType.values.map { it.name } else emptyList(),
             span = spanOf(field, decimals),
         )

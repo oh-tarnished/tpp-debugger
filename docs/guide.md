@@ -23,6 +23,22 @@ up. Hold an icon to see its name.
 
 The Bluetooth list shows devices that advertise the Link service, and devices named `tpp-thermometer`.
 
+## Add your own contract
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="assets/screens/contract.png" alt="Add contract: both files are good" width="260"></td>
+    <td align="center"><img src="assets/screens/contract-problem.png" alt="Add contract: the files do not match" width="260"></td>
+  </tr>
+  <tr>
+    <td align="center">Both files are good</td>
+    <td align="center">The files do not match</td>
+  </tr>
+</table>
+
+Open **Targets**, then **Add contract**. Choose the descriptor set and the `.link.json` of your service. The app checks
+both, and keeps them only when you say so. [Contracts](contracts.md) shows how to make the two files.
+
 ## Health
 
 <table align="center">
@@ -111,7 +127,7 @@ button becomes **Send anyway**, so that you can check that the device refuses it
 | Works after a reconnect | The session opens again after a cut, and a call is answered. |
 
 **The tests change values on the device.** When a call is safe to repeat, the app sets the old value again at once, also
-when you stop. When it cannot, the test says so. Do not run them on a machine where a wrong value can do harm.
+when you stop. When it cannot, the test says so. For a contract that you added, the app shows the calls and asks first. Do not run them on a machine where a wrong value can do harm.
 
 **Break it** gets in the way of the app's own packets: it can lose 10, 30 or 50 % of them, slow them down, cut the
 connection, send a wrong value, call something unknown, or send a packet twice.

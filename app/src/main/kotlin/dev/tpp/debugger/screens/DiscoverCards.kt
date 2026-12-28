@@ -20,7 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,12 +35,11 @@ import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
 import dev.tpp.debugger.engine.contract.RAW_THERMOMETER_NAME
 import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.engine.session.Target
-import dev.tpp.debugger.model.CONTRACTS
 import dev.tpp.debugger.model.Found
 import dev.tpp.debugger.ui.AppIcons
 import dev.tpp.debugger.ui.BigButton
-import dev.tpp.debugger.ui.Choices
 import dev.tpp.debugger.ui.Heading
+import dev.tpp.debugger.ui.NameChoices
 import dev.tpp.debugger.ui.Note
 
 private val Hero = 116.dp
@@ -79,10 +78,11 @@ internal fun SearchCard(
 internal fun StartCard(
     target: Target,
     best: Contract,
+    contracts: List<Contract>,
     onStart: (Target, Contract) -> Unit,
 ) {
-    var chosen by rememberSaveable(target.id) { mutableIntStateOf(CONTRACTS.indexOf(best)) }
-    val contract = CONTRACTS[chosen]
+    var chosen by rememberSaveable(target.id, best.id) { mutableStateOf(best.id) }
+    val contract = contracts.firstOrNull { it.id == chosen } ?: best
     val why =
         when {
             target.carrier == Carrier.UDP -> "You added this address."
@@ -95,12 +95,17 @@ internal fun StartCard(
     ) {
         Heading("What does it speak?")
         Note(why)
-        Choices(CONTRACTS.map(::shortName), chosen, { chosen = it })
-        Text(contract.about, style = MaterialTheme.typography.bodyLarge)
+        NameChoices(contracts.map(::shortName), contracts.indexOf(contract), { chosen = contracts[it].id })
+        if (contract.about.isNotEmpty()) Text(contract.about, style = MaterialTheme.typography.bodyLarge)
         Note("From ${contract.source}")
         BigButton("Start debugging", { onStart(target, contract) }, Modifier.fillMaxWidth().heightIn(min = 60.dp))
     }
 }
 
-/** The contract in one or two words: its file, or that it has none. */
-internal fun shortName(contract: Contract): String = if (contract === RAW_THERMOMETER) "4-byte example" else contract.source
+/** The contract in a few words: its file, whether a person added it, or that it has no file. */
+internal fun shortName(contract: Contract): String =
+    when {
+        contract === RAW_THERMOMETER -> "4-byte example"
+        contract.own -> "${contract.source}, yours"
+        else -> contract.source
+    }

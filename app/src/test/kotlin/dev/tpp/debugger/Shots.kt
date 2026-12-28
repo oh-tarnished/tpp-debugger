@@ -53,7 +53,7 @@ abstract class Shots(
         rule.setContent {
             DebuggerTheme(look.dark) {
                 Box((if (look == Look.PHONE) Modifier.size(412.dp, 892.dp) else Modifier.fillMaxSize()).testTag(SCREEN)) {
-                    MainFrame(tab.root, tab, {}) { content() }
+                    MainFrame(tab, {}) { content() }
                 }
             }
         }

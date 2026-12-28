@@ -2,6 +2,7 @@ package dev.tpp.debugger.app
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,8 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.FloatingToolbarExitDirection
-import androidx.compose.material3.FloatingToolbarScrollBehavior
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,35 +30,31 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.tpp.debugger.model.Screen
 import dev.tpp.debugger.model.Tab
 
-/** A screen under the floating navigation bar. The bar leaves when the person scrolls down and returns when they scroll up. */
+/** A screen under the floating navigation bar. The bar stays where it is, and a screen stops exactly at its ends. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainFrame(
-    screen: Screen,
     tab: Tab,
     onOpen: (Tab) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val behavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(FloatingToolbarExitDirection.Bottom)
-    LaunchedEffect(screen) { behavior.state.offset = 0f }
     Scaffold { insets ->
         val way = LocalLayoutDirection.current
-        Box(Modifier.fillMaxSize().padding(insets.calculateStartPadding(way), insets.calculateTopPadding(), insets.calculateEndPadding(way)).nestedScroll(behavior)) {
-            content()
-            MainBar(tab, onOpen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 16.dp), behavior)
+        Box(Modifier.fillMaxSize().padding(insets.calculateStartPadding(way), insets.calculateTopPadding(), insets.calculateEndPadding(way))) {
+            // Without the stretch of Android at the ends, which moves even a screen that fits.
+            CompositionLocalProvider(LocalOverscrollFactory provides null, content = content)
+            MainBar(tab, onOpen, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 16.dp))
         }
     }
 }
@@ -71,13 +66,11 @@ fun MainBar(
     tab: Tab,
     onOpen: (Tab) -> Unit,
     modifier: Modifier = Modifier,
-    behavior: FloatingToolbarScrollBehavior? = null,
 ) {
     HorizontalFloatingToolbar(
         expanded = true,
         modifier = modifier.selectableGroup(),
         colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
-        scrollBehavior = behavior,
         expandedShadowElevation = 6.dp,
     ) {
         for (one in Tab.entries) {

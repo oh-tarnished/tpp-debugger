@@ -84,7 +84,7 @@ class ContractFilesTest {
 
     @Test
     fun filesOfDifferentServicesDoNotMatch() {
-        says("not from the same .proto", problem(resource("shapes.binpb")))
+        says("belong together", problem(resource("shapes.binpb")))
         val renamed = numbers.replace("ReplayReadingsResponse", "ReplayReadingsRequest")
         says("not from the same version", problem(numbers = renamed))
     }

@@ -2,6 +2,9 @@ package dev.tpp.debugger.engine.contract
 
 import dev.tpp.link.core.LinkConfig
 
+/** The name that the build light advertises. */
+const val LIGHT_NAME: String = "Build light"
+
 private const val PROTOBUF_CODEC = 1
 private const val STREAM_WINDOW = 4
 private const val MEGABYTE = 1024 * 1024
@@ -21,15 +24,31 @@ object ProtoContract {
     /** The largest contract file that is read, in bytes. */
     const val LARGEST_NUMBERS: Int = MEGABYTE
 
-    /** Reads [descriptors] and [numbers]; a [ContractProblem] says what is wrong. [own] marks a contract that a person added. */
+    /**
+     * Reads [descriptors] and [numbers]; a [ContractProblem] says what is wrong. [own] marks a contract that a person added.
+     * The link settings are always those of every service of the file, because they share one link.
+     */
     fun read(
         descriptors: ByteArray,
         numbers: ByteArray,
         own: Boolean = false,
+    ): Contract = read(descriptors, numbers, Ways(own = own))
+
+    /** How a contract is read: [first] shows the first service only, [starts] has values that a form starts with, by the path of the field. */
+    private class Ways(
+        val own: Boolean = false,
+        val first: Boolean = false,
+        val starts: Map<String, String> = emptyMap(),
+    )
+
+    private fun read(
+        descriptors: ByteArray,
+        numbers: ByteArray,
+        ways: Ways,
     ): Contract {
         checkSizes(descriptors, numbers)
         return try {
-            join(descriptors, numbers, own)
+            join(descriptors, numbers, ways)
         } catch (broken: RuntimeException) {
             // The protobuf library links a damaged descriptor set with unchecked exceptions of several kinds.
             refuse("The descriptor set is damaged: ${broken.javaClass.simpleName}. Make it again with protoc.")
@@ -39,29 +58,37 @@ object ProtoContract {
     private fun join(
         descriptors: ByteArray,
         numbers: ByteArray,
-        own: Boolean,
+        ways: Ways,
     ): Contract {
         val table = LinkNumbers.read(textOf(numbers))
         val files = ProtoFiles(descriptors)
         val rules = ProtoRules(files)
-        table.items.forEach { checkNames(it, files) }
-        val names = table.items.groupingBy { it.name }.eachCount()
-        val short = table.services.map { it.fullName.substringAfterLast('.') }
-        val labels = table.services.associate { service -> service.fullName to service.fullName.substringAfterLast('.').let { if (short.count(it::equals) == 1) it else service.fullName } }
-        val id = table.services.joinToString("+") { it.fullName }
+        val services = if (ways.first) table.services.take(1) else table.services
+        services.flatMap { it.items }.forEach { checkNames(it, files) }
+        val id = services.joinToString("+") { it.fullName }
+        val labels = labelsOf(services)
         return Contract(
-            id = if (own) "own:$id" else id,
+            id = if (ways.own) "own:$id" else id,
             title = labels.values.joinToString(" and "),
-            source = table.services.map { it.file.substringAfterLast('/') }.distinct().joinToString(" and "),
-            about = table.services.first().doc,
-            entries = table.items.map { entry(it, files, rules, if (names.getValue(it.name) == 1) it.name else "${labels[it.service]}.${it.name}") },
+            source = services.map { it.file.substringAfterLast('/') }.distinct().joinToString(" and "),
+            about = services.first().doc,
+            entries = entriesOf(services, labels) { type -> ProtoShape(files.message(type), files, rules, ways.starts) },
             config = config(table),
-            own = own,
+            own = ways.own,
         )
+    }
+
+    /** The short name of each service, or its full name when two of them end in the same word. */
+    private fun labelsOf(services: List<NumberedService>): Map<String, String> {
+        val short = services.map { it.fullName.substringAfterLast('.') }
+        return services.zip(short).associate { (service, name) -> service.fullName to if (short.count(name::equals) == 1) name else service.fullName }
     }
 
     /** The starter service of the Link repository, acme.thermo.v1.Thermometer. */
     fun starter(): Contract = read(resource("thermo.binpb"), resource("thermo.link.json"))
+
+    /** The build light of the firmware repository, buildlight.v1.BuildLight. The other service of the board is not shown. */
+    fun light(): Contract = read(resource("buildlight.binpb"), resource("buildlight.link.json"), Ways(first = true, starts = mapOf("name" to "light")))
 
     private fun resource(name: String): ByteArray = checkNotNull(ProtoContract::class.java.getResourceAsStream("/contracts/$name")) { "no $name" }.use { it.readBytes() }
 
@@ -87,7 +114,7 @@ object ProtoContract {
         item: NumberedItem,
         files: ProtoFiles,
     ) {
-        val method = files.methodOrNull(item.service, item.name) ?: refuse("The descriptor set has no ${item.fullName}. The two files are not from the same .proto.")
+        val method = files.methodOrNull(item.service, item.name) ?: refuse("The descriptor set has no ${item.fullName}. Give protoc every .proto of the link, or check that the two files belong together.")
         val same =
             method.inputType.fullName == item.input &&
                 method.outputType.fullName == item.output &&
@@ -96,24 +123,28 @@ object ProtoContract {
         if (!same) refuse("${item.name} takes or returns something else in the descriptor set. The two files are not from the same version.")
     }
 
-    private fun entry(
-        item: NumberedItem,
-        files: ProtoFiles,
-        rules: ProtoRules,
-        name: String,
-    ): Entry =
-        Entry(
-            id = item.id,
-            channel = item.channel,
-            name = name,
-            kind = item.kind,
-            doc = item.doc,
-            request = ProtoShape(files.message(item.input), files, rules),
-            reply = ProtoShape(files.message(item.output), files, rules),
-            deadlineMs = item.deadlineMs,
-            repeatable = item.repeatable,
-            fromDevice = item.fromDevice,
-        )
+    private fun entriesOf(
+        services: List<NumberedService>,
+        labels: Map<String, String>,
+        shape: (String) -> Shape,
+    ): List<Entry> {
+        val items = services.flatMap { it.items }
+        val names = items.groupingBy { it.name }.eachCount()
+        return items.map { item ->
+            Entry(
+                id = item.id,
+                channel = item.channel,
+                name = if (names[item.name] == 1) item.name else "${labels[item.service]}.${item.name}",
+                kind = item.kind,
+                doc = item.doc,
+                request = shape(item.input),
+                reply = shape(item.output),
+                deadlineMs = item.deadlineMs,
+                repeatable = item.repeatable,
+                fromDevice = item.fromDevice,
+            )
+        }
+    }
 
     private fun config(table: LinkNumbers): LinkConfig =
         LinkConfig(

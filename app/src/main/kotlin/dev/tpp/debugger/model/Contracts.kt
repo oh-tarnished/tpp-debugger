@@ -3,8 +3,10 @@ package dev.tpp.debugger.model
 import android.content.Context
 import dev.tpp.debugger.engine.contract.Contract
 import dev.tpp.debugger.engine.contract.ContractProblem
+import dev.tpp.debugger.engine.contract.LIGHT_NAME
 import dev.tpp.debugger.engine.contract.ProtoContract
 import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
+import dev.tpp.debugger.engine.contract.RAW_THERMOMETER_NAME
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +26,17 @@ private const val NAME_BYTES = 12
 private const val MOST = 32
 
 /** The contracts that are built into the app. */
-val BUILT_IN: List<Contract> by lazy { listOf(RAW_THERMOMETER, ProtoContract.starter()) }
+val BUILT_IN: List<Contract> by lazy { listOf(RAW_THERMOMETER, ProtoContract.starter(), ProtoContract.light()) }
+
+/** The built-in contract that fits a device with the advertised [name] best; the starter service for a name that says nothing. */
+fun contractFor(name: String): Contract {
+    val (raw, starter, light) = BUILT_IN
+    return when (name) {
+        RAW_THERMOMETER_NAME -> raw
+        LIGHT_NAME -> light
+        else -> starter
+    }
+}
 
 /** A contract that a person added: what was read from its files, or why they cannot be read any more. */
 class OwnContract(

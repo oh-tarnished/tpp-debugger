@@ -6,11 +6,13 @@ import dev.tpp.debugger.engine.health.Health
 import dev.tpp.debugger.engine.log.LogEvent
 import dev.tpp.debugger.engine.log.recordingOf
 import dev.tpp.debugger.engine.session.DebugSession
+import dev.tpp.debugger.engine.session.Outcome
 import dev.tpp.debugger.engine.tests.BreakIt
 import dev.tpp.debugger.engine.tests.TestRunner
 import dev.tpp.debugger.engine.tests.Trouble
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +27,9 @@ private const val REFRESH_MS = 250L
 private const val KEEP_MS = 2000L
 private const val KEEP_RESULTS = 20
 
+/** The rest after each call while a finger moves. */
+private const val BETWEEN_MOVES_MS = 60L
+
 /** How long a goodbye waits for a stopped test to set the device back. */
 private const val SET_BACK_MS = 5000L
 
@@ -38,6 +43,8 @@ class SessionHolder(
     private val breaker = BreakIt(session)
     private val work = MutableStateFlow(Work())
     private var testJob: Job? = null
+    private val moves = Channel<Pair<Entry, ByteArray>>(Channel.CONFLATED)
+    private val followJob: Job = scope.launch { followMoves() }
 
     /** What the traffic list is showing. */
     val traffic: TrafficState = TrafficState()
@@ -127,6 +134,28 @@ class SessionHolder(
         }
     }
 
+    /**
+     * Calls [entry] with what the form holds while a finger moves: one call at a time, and the newest value wins, so the
+     * last one is always sent. Only a call that did not work is added to the answers.
+     */
+    fun follow(entry: Entry) {
+        val payload =
+            try {
+                entry.request.encode(form.valuesOf(entry))
+            } catch (impossible: BadValue) {
+                return
+            }
+        moves.trySend(entry to payload)
+    }
+
+    private suspend fun followMoves() {
+        for ((entry, payload) in moves) {
+            val result = session.call(entry, payload)
+            if (result.outcome != Outcome.ANSWERED) work.update { it.copy(results = (listOf(result) + it.results).take(KEEP_RESULTS)) }
+            delay(BETWEEN_MOVES_MS)
+        }
+    }
+
     /** Sends the call of [event] once more, with the same bytes. */
     fun sendAgain(event: LogEvent) {
         val entry = session.contract.calls.firstOrNull { it.id == event.entry } ?: return
@@ -163,6 +192,7 @@ class SessionHolder(
 
     /** Ends the session; what it recorded stays. */
     suspend fun close() {
+        followJob.cancel()
         testJob?.cancel()
         withTimeoutOrNull(SET_BACK_MS) { testJob?.join() }
         session.close()

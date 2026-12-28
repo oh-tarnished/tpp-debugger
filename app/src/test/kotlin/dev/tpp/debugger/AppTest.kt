@@ -34,7 +34,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.net.DatagramSocket
 import java.net.InetSocketAddress
+import kotlin.random.Random
 import kotlin.test.assertTrue
+
+/** Two free ports. They are below the range from which the system gives ports to other programs, so nobody takes them meanwhile. */
+private fun freePorts(): Pair<Int, Int> {
+    fun one(): Int = generateSequence { Random.nextInt(20_000, 45_000) }.first { port -> runCatching { DatagramSocket(port).close() }.isSuccess }
+    return one() to one()
+}
 
 /** The whole app as it starts on a phone, debugging a real Link peer over UDP on this computer. */
 @RunWith(RobolectricTestRunner::class)
@@ -60,7 +67,7 @@ class AppTest {
 
     @Test
     fun itDebugsADeviceFromTheAddressToTheTests() {
-        val (phone, board) = List(2) { DatagramSocket(0) }.let { all -> all.map { it.localPort }.also { all.forEach(DatagramSocket::close) } }
+        val (phone, board) = freePorts()
         serveThermometer(phone, board)
         rule.mainClock.autoAdvance = false
         val model by rule.activity.viewModels<DebuggerModel>()

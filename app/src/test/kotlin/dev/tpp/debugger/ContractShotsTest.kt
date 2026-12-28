@@ -31,7 +31,7 @@ class ContractShotsTest(
     @Test
     fun problem() =
         shot("contract-problem", Tab.TARGETS) {
-            val words = "The descriptor set has no acme.thermo.v1.Device.ReportUptime. The two files are not from the same .proto."
+            val words = "The descriptor set has no acme.thermo.v1.Device.ReportUptime. Give protoc every .proto of the link, or check that the two files belong together."
             AddContractScreen(DraftView(files, problem = words), false, AddContractActions())
         }
 

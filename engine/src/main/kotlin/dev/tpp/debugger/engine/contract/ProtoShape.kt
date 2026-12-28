@@ -16,6 +16,7 @@ internal class ProtoShape(
     private val type: Descriptor,
     private val files: ProtoFiles,
     private val rules: ProtoRules,
+    private val starts: Map<String, String> = emptyMap(),
 ) : Shape {
     private var visited = 0
     override val name: String = type.name
@@ -59,7 +60,7 @@ internal class ProtoShape(
             decimals = decimals,
             meaning = files.commentOf(field),
             rules = limits,
-            start = if (field.realContainingOneof == null) startOf(kind, limits) else "",
+            start = starts[path] ?: colorStart(field) ?: if (field.realContainingOneof == null) startOf(kind, limits) else "",
             choices = if (kind == FieldType.CHOICE) field.enumType.values.map { it.name } else emptyList(),
             span = spanOf(field, decimals),
         )

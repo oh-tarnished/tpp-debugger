@@ -12,6 +12,7 @@ import dev.tpp.link.Link
 import dev.tpp.link.LinkException
 import dev.tpp.link.LinkState
 import dev.tpp.link.ServerStreamMethod
+import dev.tpp.link.core.LinkConfig
 import dev.tpp.link.core.LinkStatus
 import dev.tpp.link.serve
 import dev.tpp.link.udp.Udp
@@ -28,6 +29,7 @@ import kotlinx.coroutines.withTimeout
 import java.net.DatagramSocket
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.random.Random
 import kotlin.test.assertTrue
 
 /** A device in this process: a real Link peer over UDP on 127.0.0.1. */
@@ -123,15 +125,23 @@ suspend fun protoDevice(
     }
 }
 
+/** Two free ports. They are below the range from which the system gives ports to other programs, so nobody takes them meanwhile. */
+private fun freePorts(): Pair<Int, Int> {
+    fun one(): Int = generateSequence { Random.nextInt(20_000, 45_000) }.first { port -> runCatching { DatagramSocket(port).close() }.isSuccess }
+    return one() to one()
+}
+
 /** Runs [test] with an open session over UDP to the device that [device] sets up. */
 fun withDevice(
     contract: Contract,
     device: suspend (Device, CoroutineScope) -> Unit,
+    deviceConfig: LinkConfig = contract.config,
+    mustOpen: Boolean = true,
     test: suspend (DebugSession, Device) -> Unit,
 ) = runBlocking {
     val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    val (phone, board) = List(2) { DatagramSocket(0) }.let { all -> all.map { it.localPort }.also { all.forEach(DatagramSocket::close) } }
-    val link = Udp.connect("127.0.0.1:$phone", contract.config, scope, UdpOptions(local = InetSocketAddress("127.0.0.1", board)))
+    val (phone, board) = freePorts()
+    val link = Udp.connect("127.0.0.1:$phone", deviceConfig, scope, UdpOptions(local = InetSocketAddress("127.0.0.1", board)))
     val peer = Device(link)
     device(peer, scope)
     val target = Target("127.0.0.1:$board", "loopback", Carrier.UDP, localPort = phone)
@@ -139,7 +149,7 @@ fun withDevice(
     try {
         withTimeout(90_000) {
             session.start()
-            assertTrue(session.awaitOpen(20_000), "the session did not open")
+            if (mustOpen) assertTrue(session.awaitOpen(20_000), "the session did not open")
             test(session, peer)
         }
     } finally {

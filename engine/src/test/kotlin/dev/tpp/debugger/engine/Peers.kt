@@ -4,6 +4,7 @@ import dev.tpp.debugger.engine.contract.Contract
 import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
 import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.engine.session.DebugSession
+import dev.tpp.debugger.engine.session.LinkKey
 import dev.tpp.debugger.engine.session.Target
 import dev.tpp.debugger.engine.session.UdpConnector
 import dev.tpp.link.CallFailed
@@ -137,6 +138,7 @@ fun withDevice(
     device: suspend (Device, CoroutineScope) -> Unit,
     deviceConfig: LinkConfig = contract.config,
     mustOpen: Boolean = true,
+    key: LinkKey? = null,
     test: suspend (DebugSession, Device) -> Unit,
 ) = runBlocking {
     val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -145,7 +147,7 @@ fun withDevice(
     val peer = Device(link)
     device(peer, scope)
     val target = Target("127.0.0.1:$board", "loopback", Carrier.UDP, localPort = phone)
-    val session = DebugSession(target, contract, UdpConnector, scope, { System.nanoTime() / 1_000_000 })
+    val session = DebugSession(target, contract, UdpConnector, scope, { System.nanoTime() / 1_000_000 }, key = key)
     try {
         withTimeout(90_000) {
             session.start()

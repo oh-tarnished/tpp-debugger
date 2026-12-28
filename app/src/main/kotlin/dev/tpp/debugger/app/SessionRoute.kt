@@ -15,6 +15,7 @@ import dev.tpp.debugger.model.DebuggerModel
 import dev.tpp.debugger.model.Screen
 import dev.tpp.debugger.model.SessionHolder
 import dev.tpp.debugger.model.SessionView
+import dev.tpp.debugger.model.recording
 import dev.tpp.debugger.screens.BreakActions
 import dev.tpp.debugger.screens.BreakScreen
 import dev.tpp.debugger.screens.CallActions
@@ -54,6 +55,7 @@ fun SessionRoute(
                     targets = targets,
                     problem = { navigator.open(Screen.Message(it)) },
                     diagnose = { navigator.open(Screen.Diagnose) },
+                    key = { navigator.open(Screen.Encryption) },
                     disconnect = { model.disconnect(holder) },
                     again = { model.connectAgain(holder) },
                 ),
@@ -79,6 +81,7 @@ fun SessionRoute(
         Screen.Tools -> ToolsScreen(view, targets, navigator::open)
         Screen.Tests -> TestsScreen(view, navigator::back, holder::toggleTests)
         Screen.Break -> BreakScreen(view, BreakActions(navigator::back, holder::lose, holder::slowDown, holder::cause))
+        Screen.Encryption -> EncryptionRoute(model, holder)
         Screen.Diagnose ->
             DiagnoseScreen(
                 diagnosis = Diagnosis(view.name, model.finder.isOn, (view.status as? Status.Failed)?.problem?.status),

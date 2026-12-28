@@ -44,6 +44,8 @@ class HealthActions(
     val problem: (Long) -> Unit = {},
     /** Opens the way out of an old pairing. */
     val diagnose: () -> Unit = {},
+    /** Opens the key of the target. */
+    val key: () -> Unit = {},
     /** Ends the session. */
     val disconnect: () -> Unit = {},
     /** Connects to the same target again. */
@@ -56,8 +58,13 @@ fun HealthScreen(
     view: SessionView,
     actions: HealthActions,
 ) {
-    val old = (view.status as? Status.Failed)?.problem?.kind == ProblemKind.OLD_PAIRING
-    val show = if (old) actions.diagnose else view.health.problem?.let { id -> { actions.problem(id) } }
+    val failed = (view.status as? Status.Failed)?.problem?.kind
+    val show =
+        when {
+            failed == ProblemKind.OLD_PAIRING -> actions.diagnose
+            failed == ProblemKind.KEY || (view.status as? Status.Refused)?.aboutKey == true -> actions.key
+            else -> view.health.problem?.let { id -> { actions.problem(id) } }
+        }
     Page {
         block { TargetChip(view.name, view.carrier, actions.targets) }
         block { Verdict(view, show) }
@@ -152,7 +159,7 @@ private fun factsOf(view: SessionView): List<Pair<String, String>> {
         "Contract" to view.contract.title,
         "Largest packet" to if (view.unitSize == 0) "Not known" else "${view.unitSize} bytes",
         "Calls answered" to view.health.calls.toString(),
-        "Encryption" to "Not available yet",
+        "Protected" to view.protection,
         if (trouble.isEmpty()) null else "On purpose" to "Break it $trouble",
     )
 }

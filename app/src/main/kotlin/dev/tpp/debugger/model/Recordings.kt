@@ -3,6 +3,7 @@ package dev.tpp.debugger.model
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import dev.tpp.debugger.engine.log.recordingOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
@@ -69,3 +70,14 @@ class Recordings(
 
     private fun read(): List<Recording> = folder.listFiles().orEmpty().sortedDescending().map(::Recording)
 }
+
+/** Everything that happened, as text. */
+fun SessionHolder.recording(): String =
+    recordingOf(
+        target = session.target.name,
+        carrier = session.target.carrier.word,
+        contract = session.contract.source,
+        counts = session.tracker.counts.value,
+        events = session.log.snapshot(),
+        protected = session.keyId != null,
+    )

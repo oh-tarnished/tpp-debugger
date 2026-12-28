@@ -2,11 +2,9 @@ package dev.tpp.debugger.model
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import dev.tpp.debugger.engine.contract.Contract
 import dev.tpp.debugger.engine.contract.ContractProblem
 import dev.tpp.debugger.engine.contract.ProtoContract
-import dev.tpp.debugger.engine.contract.tidy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -15,10 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.ByteArrayOutputStream
-import java.io.IOException
-
-private const val LONGEST_NAME = 60
 
 /** The two files of a contract. */
 enum class ContractPart(
@@ -121,34 +115,8 @@ class ContractDraft(
         now.update { if (it.files == files) checked else it }
     }
 
-    /** The provider of the file may be any app, so everything that it says or does can be wrong. */
-    @Suppress("TooGenericExceptionCaught")
     private fun readOrNull(
         part: ContractPart,
         uri: Uri,
-    ): ChosenFile? =
-        try {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                val out = ByteArrayOutputStream()
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                while (out.size() <= part.limit) {
-                    val count = stream.read(buffer)
-                    if (count < 0) break
-                    out.write(buffer, 0, minOf(count, part.limit + 1 - out.size()))
-                }
-                ChosenFile(nameOf(uri), out.toByteArray())
-            }
-        } catch (_: IOException) {
-            null
-        } catch (_: RuntimeException) {
-            null
-        }
-
-    private fun nameOf(uri: Uri): String {
-        val name =
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { row ->
-                if (row.moveToFirst() && !row.isNull(0)) row.getString(0) else null
-            }
-        return tidy(name ?: "The chosen file", LONGEST_NAME)
-    }
+    ): ChosenFile? = context.readPicked(uri, part.limit)?.let { ChosenFile(context.nameOfPicked(uri), it) }
 }

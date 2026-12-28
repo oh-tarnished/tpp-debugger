@@ -17,13 +17,14 @@ service needs no new screen and no new test code.
 | `health` | Turns the log into one verdict |
 
 `WatchedTransport` sits between Link and the carrier. The app therefore sees the real packets, and nothing is added to
-them.
+them. On a protected link the packets are sealed, so `WatchedCrypto` sits between Link and the crypto library as well: it
+sees each packet before it is sealed and after it is opened. It passes keys on and does not look at them.
 
 ## The app
 
 | Package | Its job |
 | --- | --- |
-| `model` | What the app holds while it runs: sessions, addresses, recordings, the place of the person |
+| `model` | What the app holds while it runs: sessions, addresses, contracts, keys, recordings, the place of the person |
 | `app` | The activity's content, the navigation bar, permissions, and what connects a screen to the model |
 | `screens` | One file for each screen. A screen gets a value and actions, so a test can draw it without a device |
 | `ui`, `theme` | Shared parts, icons, colours and type |
@@ -48,8 +49,9 @@ tools/sync-runtime.sh PATH_TO_RUNTIME_KOTLIN COMMIT
 | --- | --- |
 | `engine/src/test` | Contracts, health, the log, and sessions against a real Link peer |
 | `ScreensTest`, `MainBarTest` | What the screens and the bar do when a person uses them |
-| `ScreenshotTest` | Draws every screen, light and dark, and the pictures of these pages. Look at the pictures: it compares nothing by itself |
-| `AppTest` | The whole app against a thermometer over UDP on the same computer |
+| `ScreenshotTest` and the other `ShotsTest`s | Draw every screen, light and dark, and the pictures of these pages. Look at the pictures: they compare nothing by themselves |
+| `LinkKeysTest` | How keys are kept, with a keystore in memory |
+| `AppTest`, `ProtectedAppTest` | The whole app against a thermometer over UDP on the same computer, without and with a key |
 
 No test covers Bluetooth.
 

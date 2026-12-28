@@ -85,8 +85,22 @@ class PacketReader(
     }
 
     /** What [unit] is. */
-    fun read(unit: ByteArray): Seen {
-        val length = unit.size - trailer
+    fun read(unit: ByteArray): Seen = parse(unit, unit.size - trailer, unit.size)
+
+    /** What the packet [inside] a sealed one of [size] bytes is; the sealed one alone has the trailer of the binding. */
+    fun readInside(
+        inside: ByteArray,
+        size: Int,
+    ): Seen = parse(inside, inside.size, size)
+
+    /** The size on the wire of a packet of [length] bytes. */
+    fun onTheWire(length: Int): Int = length + trailer
+
+    private fun parse(
+        unit: ByteArray,
+        length: Int,
+        size: Int,
+    ): Seen {
         if (length <= 0) return Seen.Unreadable("TOO_SHORT")
         return when (val result = PacketCodec.parse(unit, 0, length, allowSealed = true)) {
             is ParseResult.Dropped -> Seen.Unreadable(result.reason.name)
@@ -94,7 +108,7 @@ class PacketReader(
                 when (val packet = result.packet) {
                     is HelloPacket -> Seen.Hello(packet, again(-1, unit))
                     is FinalAck -> Seen.Receipt(packet.channel, packet.seq, packet.status)
-                    is DataPacket -> data(packet, unit)
+                    is DataPacket -> data(packet, unit, size)
                     else -> Seen.Quiet
                 }
         }
@@ -108,13 +122,14 @@ class PacketReader(
     private fun data(
         packet: DataPacket,
         unit: ByteArray,
+        size: Int,
     ): Seen {
         val part = packet.fragment
         val key = packet.channel * 2 + if (packet.receiptWanted()) 1 else 0
         if (again(((part?.offset ?: 0) shl KEY_BITS) + key, unit)) return Seen.Again
-        if (part != null && part.offset > 0) return next(key, packet, unit.size)
+        if (part != null && part.offset > 0) return next(key, packet, size)
         val found = packet.readHeader(streaming = true) as? HeaderResult.Found ?: return Seen.Quiet
-        val start = Building(packet, found.header, part?.totalLen ?: 0, packet.payload(found.length), 1, unit.size)
+        val start = Building(packet, found.header, part?.totalLen ?: 0, packet.payload(found.length), 1, size)
         if (part == null || start.payload.size == start.total) return whole(start)
         building[key] = start
         return Seen.Quiet

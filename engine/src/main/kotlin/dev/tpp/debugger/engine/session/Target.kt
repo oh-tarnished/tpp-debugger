@@ -66,6 +66,9 @@ enum class ProblemKind {
     /** The address cannot be used. */
     ADDRESS,
 
+    /** The key for the target cannot be used. */
+    KEY,
+
     /** Anything else. */
     OTHER,
 }

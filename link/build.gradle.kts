@@ -1,4 +1,4 @@
-// The Link runtime for Kotlin (core, coroutines layer, UDP driver), compiled from the copy in runtime/sources.
+// The Link runtime for Kotlin (core, coroutines layer, UDP driver, encryption through the JCA), compiled from the copy in runtime/sources.
 plugins {
     alias(libs.plugins.kotlin.jvm)
 }
@@ -17,7 +17,7 @@ java {
 sourceSets {
     main {
         kotlin.setSrcDirs(
-            listOf("link/core", "link", "link/drivers/udp").map { rootDir.resolve("runtime/sources/$it/src/main/kotlin") },
+            listOf("link/core", "link", "link/drivers/udp", "link/adapters/jca").map { rootDir.resolve("runtime/sources/$it/src/main/kotlin") },
         )
     }
 }

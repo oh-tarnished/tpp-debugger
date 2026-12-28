@@ -4,7 +4,7 @@
 
 <p align="center">An Android app that shows what a device says, message by message,<br>and tests the device against its own contract.</p>
 
-> **Status: draft, version 0.1.5.** It works in tests on a computer, against a real Link peer over UDP on the same
+> **Status: draft, version 0.1.6.** It works in tests on a computer, against a real Link peer over UDP on the same
 > machine. **The app has not yet been used on a phone with a device.** Its Bluetooth part is compiled and checked by
 > lint only.
 
@@ -36,7 +36,7 @@ The pictures come from the real screens, drawn by the tests with example data.
 | **Health** | See in one line whether the connection is fine, and what is wrong when it is not. |
 | **Traffic** | Read, search and filter every message. Pause the list, mark a moment, share a recording. |
 | **Calls** | Call the device with a form made from the contract. It warns before you send a value outside a rule. |
-| **Tools** | Run end-to-end tests made from the contract, or make trouble on purpose. |
+| **Tools** | Run end-to-end tests made from the contract, make trouble on purpose, or protect the link with a key. |
 | **Targets** | Find devices over Bluetooth, add network addresses, add your own contract, open old recordings. |
 
 The [guide](docs/guide.md) goes through every screen.
@@ -61,7 +61,7 @@ wrapper gets everything else.
 ./gradlew :engine:test :app:testDebugUnitTest :app:lintDebug
 ```
 
-134 tests pass. They run on the computer: no phone or emulator is needed. One of them starts the whole app, connects it to a
+157 tests pass. They run on the computer: no phone or emulator is needed. One of them starts the whole app, connects it to a
 thermometer over UDP on the same machine, and runs the end-to-end tests of the contract.
 
 This draws every screen again: the whole screens into [`screenshots`](screenshots), light and dark, and the pictures of
@@ -91,6 +91,7 @@ this documentation into `docs/assets/screens`:
 | --- | --- |
 | [Guide](docs/guide.md) | Use the app, screen by screen |
 | [Contracts](docs/contracts.md) | Teach the app your own service |
+| [Encryption](docs/encryption.md) | Protect a link with a key |
 | [Recordings](docs/recordings.md) | Read a shared recording with another program |
 | [Architecture](docs/architecture.md) | Change the code |
 
@@ -101,14 +102,16 @@ this documentation into `docs/assets/screens`:
 | UDP | Works in tests against a real Link peer |
 | Bluetooth LE | Written and compiled, not tried on a phone |
 | Your own contract, from files | Works in tests. Android's file picker itself has not been tried on a phone |
-| Encryption, firmware update, saving from the board | Not available yet |
+| Encryption | Works in tests on a computer. Not tried with the Keystore of a phone, and **nobody independent has reviewed the design** |
+| Firmware update, saving from the board | Not available yet |
 | USB, gRPC, MCP | Not available yet |
 | A timeline for each call | Planned |
 
 ## Privacy
 
 Addresses, contracts and recordings stay on the phone, and the app keeps them out of Android's backup. A recording leaves the
-phone only when you share it. Links are **not encrypted** yet, so use the app on networks that you trust.
+phone only when you share it. A link is **not encrypted** until you give the
+app a [key](docs/encryption.md) for the target, and that encryption has had no independent review.
 
 ## License
 

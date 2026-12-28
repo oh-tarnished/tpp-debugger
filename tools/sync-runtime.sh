@@ -7,7 +7,7 @@ repo=${1:-$root/../embedded/runtime-kotlin}
 commit=$(git -C "$repo" rev-parse "${2:-$(cat "$root/runtime/COMMIT")}")
 rm -rf "$root/runtime/sources"
 mkdir -p "$root/runtime/sources"
-git -C "$repo" archive "$commit" LICENSE link/core/src/main link/src/main link/drivers/udp/src/main \
+git -C "$repo" archive "$commit" LICENSE link/core/src/main link/src/main link/drivers/udp/src/main link/adapters/jca/src/main \
     android/bluetooth/gatt/src/main android/bluetooth/platform/src/main android/bluetooth/link/src/main |
     tar -x -C "$root/runtime/sources"
 echo "$commit" > "$root/runtime/COMMIT"

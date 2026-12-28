@@ -40,7 +40,13 @@ internal fun helloFacts(
         Fact("Largest message", "${hello.maxMessage} bytes"),
         Fact("Names in the contract", hello.namesCount.toString()),
         Fact("Streams", if (hello.streamWindow > 0) "Yes" else "No"),
+        Fact("Asks for protection", if (hello.protects) "Yes" else "No"),
     )
+
+/** Whether the sender wants a protected session: bit 1 of the capabilities (specification of Link, 3.4). */
+internal val HelloPacket.protects: Boolean get() = capabilities and SECURE != 0
+
+private const val SECURE = 2
 
 /** Watches every topic of the device for silence, and keeps one event for each silence. */
 internal class QuietTopics(

@@ -37,6 +37,11 @@ class Tracker(
     var unitSize: Int = 0
         private set
 
+    /** Whether the last hello of the device asks for a protected session. Anybody could have sent it, so it is a hint only. */
+    @Volatile
+    var deviceProtects: Boolean = false
+        private set
+
     /** The counts now. */
     val counts: StateFlow<Counts> = countsNow
 
@@ -86,6 +91,7 @@ class Tracker(
         way: Way,
         bytes: ByteArray,
         lost: Boolean,
+        inside: ByteArray?,
     ): Unit =
         synchronized(this) {
             if (lost) {
@@ -93,15 +99,41 @@ class Tracker(
                 // The phone did send it, so what goes out later is a repeat; what was lost on the way in was never seen.
                 if (way == Way.RECEIVED) return
             }
-            when (val seen = readers.getValue(way).read(bytes)) {
-                is Seen.Hello -> if (seen.again) count { copy(again = again + 1) } else hello(way, seen)
-                is Seen.Message -> messages.message(way, seen, onPurpose)
-                is Seen.Receipt -> messages.receipt(way, seen)
-                is Seen.Unreadable -> unreadable(way, bytes, seen)
-                Seen.Again -> count { copy(again = again + 1) }
-                Seen.Quiet -> Unit
-            }
+            val reader = readers.getValue(way)
+            show(way, bytes, if (inside == null) reader.read(bytes) else reader.readInside(inside, bytes.size))
         }
+
+    /**
+     * A sealed packet of [length] bytes arrived and holds [inside], or its seal does not fit and [inside] is null. The
+     * wire told about the packet before, but could not say what is in it.
+     */
+    internal fun opened(
+        inside: ByteArray?,
+        length: Int,
+    ): Unit =
+        synchronized(this) {
+            val reader = readers.getValue(Way.RECEIVED)
+            if (inside != null) return show(Way.RECEIVED, inside, reader.readInside(inside, reader.onTheWire(length)))
+            count { copy(dropped = dropped + 1) }
+            val facts = listOf(Fact("Reason", "AUTH"), Fact("Size", "${reader.onTheWire(length)} bytes"))
+            val says = "The seal of this packet does not fit, so it was not read"
+            log.add { LogEvent(it, clock(), Way.RECEIVED, EventKind.PROBLEM, "Unreadable", says, Tone.BAD, facts = facts, onPurpose = onPurpose) }
+        }
+
+    private fun show(
+        way: Way,
+        bytes: ByteArray,
+        seen: Seen,
+    ) {
+        when (seen) {
+            is Seen.Hello -> if (seen.again) count { copy(again = again + 1) } else hello(way, seen)
+            is Seen.Message -> messages.message(way, seen, onPurpose)
+            is Seen.Receipt -> messages.receipt(way, seen)
+            is Seen.Unreadable -> unreadable(way, bytes, seen)
+            Seen.Again -> count { copy(again = again + 1) }
+            Seen.Quiet -> Unit
+        }
+    }
 
     private fun count(change: Counts.() -> Counts) {
         countsNow.value = countsNow.value.change()
@@ -111,6 +143,7 @@ class Tracker(
         way: Way,
         seen: Seen.Hello,
     ) {
+        if (way == Way.RECEIVED) deviceProtects = seen.packet.protects
         val says = if (way == Way.SENT) "The phone says hello" else "The device says hello"
         val facts = helloFacts(seen.packet, carrier)
         log.add { LogEvent(it, clock(), way, EventKind.SESSION, "HELLO", says, facts = facts, onPurpose = onPurpose) }

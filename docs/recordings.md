@@ -8,6 +8,7 @@ what was recorded. Each line after it is one event, oldest first. A recording ho
 | Name | Meaning |
 | --- | --- |
 | `target`, `carrier`, `contract` | The device, how it was reached, and what it speaks |
+| `protected` | true when the link was encrypted. The recording itself never is |
 | `received`, `sent` | Messages in each direction |
 | `sent_again`, `dropped`, `refused`, `reconnects` | The other counts of the Health screen |
 | `events` | How many lines follow |

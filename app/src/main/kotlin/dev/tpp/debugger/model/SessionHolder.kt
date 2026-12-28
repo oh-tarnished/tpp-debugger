@@ -4,7 +4,6 @@ import dev.tpp.debugger.engine.contract.BadValue
 import dev.tpp.debugger.engine.contract.Entry
 import dev.tpp.debugger.engine.health.Health
 import dev.tpp.debugger.engine.log.LogEvent
-import dev.tpp.debugger.engine.log.recordingOf
 import dev.tpp.debugger.engine.session.DebugSession
 import dev.tpp.debugger.engine.session.Outcome
 import dev.tpp.debugger.engine.tests.BreakIt
@@ -38,6 +37,8 @@ class SessionHolder(
     /** The session. */
     val session: DebugSession,
     private val scope: CoroutineScope,
+    /** The key that this session was started with, or null. */
+    val key: KeptKey? = null,
 ) {
     private val runner = TestRunner(session)
     private val breaker = BreakIt(session)
@@ -78,6 +79,7 @@ class SessionHolder(
             unitSize = session.tracker.unitSize,
             tests = runner.lines.value,
             work = work.value,
+            keyId = key?.id,
         )
     }
 
@@ -179,16 +181,6 @@ class SessionHolder(
 
     /** Puts a mark into the traffic. */
     fun mark(): Unit = session.tracker.note("Mark", "You marked this moment")
-
-    /** Everything that happened, as text. */
-    fun recording(): String =
-        recordingOf(
-            target = session.target.name,
-            carrier = session.target.carrier.word,
-            contract = session.contract.source,
-            counts = session.tracker.counts.value,
-            events = session.log.snapshot(),
-        )
 
     /** Ends the session; what it recorded stays. */
     suspend fun close() {

@@ -155,7 +155,7 @@ class ScreensTest {
     fun whatIsNotThereYetDoesNothing() {
         var opened: Screen? = null
         rule.setContent { DebuggerTheme { ToolsScreen(Fixtures.view(), {}, { opened = it }) } }
-        assertEquals(3, rule.onAllNodesWithText("Not available yet").fetchSemanticsNodes().size)
+        assertEquals(2, rule.onAllNodesWithText("Not available yet").fetchSemanticsNodes().size)
         rule.onNodeWithText("Firmware update").performClick()
         assertNull(opened)
         rule.onNodeWithText("Break it").performClick()

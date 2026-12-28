@@ -6,7 +6,10 @@ import androidx.lifecycle.AndroidViewModel
 import dev.tpp.debugger.bluetooth.BluetoothConnector
 import dev.tpp.debugger.engine.contract.Contract
 import dev.tpp.debugger.engine.session.Carrier
+import dev.tpp.debugger.engine.session.ConnectProblem
+import dev.tpp.debugger.engine.session.Connector
 import dev.tpp.debugger.engine.session.DebugSession
+import dev.tpp.debugger.engine.session.ProblemKind
 import dev.tpp.debugger.engine.session.Target
 import dev.tpp.debugger.engine.session.UdpConnector
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +24,12 @@ import kotlinx.coroutines.launch
 
 /** A device needs a moment after a Bluetooth disconnect before it can be found again. */
 private const val BETWEEN_CONNECTS_MS = 2000L
+
+/** Connects to nothing, because the kept key cannot be opened. */
+private val NoKey =
+    Connector { _, _, _, _ ->
+        throw ConnectProblem("This phone cannot open the key that it kept for this target. Give the key again", ProblemKind.KEY)
+    }
 
 /** What the app holds for as long as it runs: the sessions, the addresses, the contracts and the recordings. */
 class DebuggerModel(
@@ -46,6 +55,9 @@ class DebuggerModel(
     /** The contract that the person is adding. */
     val draft: ContractDraft = ContractDraft(application, scope, contracts)
 
+    /** The keys that protect the links. */
+    val keys: LinkKeys = LinkKeys(application, AndroidVault())
+
     /** The saved recordings. */
     val recordings: Recordings = Recordings(application)
 
@@ -55,15 +67,20 @@ class DebuggerModel(
     /** The session that the screens show, or null when there is none. */
     val current: StateFlow<SessionHolder?> = currentNow
 
-    /** Starts to debug [target] as something that speaks [contract]; an earlier session with it ends. */
+    /**
+     * Starts to debug [target] as something that speaks [contract]; an earlier session with it ends. When a key is kept for
+     * the target, the link is protected or does not open: the app never goes on without.
+     */
     fun connect(
         target: Target,
         contract: Contract,
     ) {
         finder.stop()
-        val connector = if (target.carrier == Carrier.BLUETOOTH) bluetooth else UdpConnector
-        val session = DebugSession(target, contract, connector, scope, SystemClock::elapsedRealtime)
-        val holder = SessionHolder(session, scope)
+        val kept = keys.of(target)
+        val key = if (kept == null) null else keys.open(target)
+        val connector = if (kept != null && key == null) NoKey else if (target.carrier == Carrier.BLUETOOTH) bluetooth else UdpConnector
+        val session = DebugSession(target, contract, connector, scope, SystemClock::elapsedRealtime, key = key)
+        val holder = SessionHolder(session, scope, kept)
         val old = sessionsNow.value.filter { it.session.target.id == target.id }
         sessionsNow.update { it - old.toSet() + holder }
         currentNow.value = holder

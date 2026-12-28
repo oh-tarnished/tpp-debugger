@@ -61,6 +61,7 @@ The yellow card gives the verdict for the last two minutes. **Show me where** op
 | Many messages are sent again | The connection is weak. |
 | The contracts differ | The device was built with another contract. Some names may not work. |
 | Nobody answers | Check that the device is on and the address is right. The app keeps trying. |
+| The link cannot be protected | The two sides do not have the same key. See [Encryption](encryption.md). |
 | The device has forgotten this phone | The phone has an old pairing key. See below. |
 
 ## Traffic
@@ -130,6 +131,9 @@ when you stop. When it cannot, the test says so. For a contract that you added, 
 
 **Break it** gets in the way of the app's own packets: it can lose 10, 30 or 50 % of them, slow them down, cut the
 connection, send a wrong value, call something unknown, or send a packet twice.
+
+**Encryption** keeps the key that this phone and the device share. [Encryption](encryption.md) shows how to give one, and
+what it does not promise.
 
 ## The device has forgotten this phone
 

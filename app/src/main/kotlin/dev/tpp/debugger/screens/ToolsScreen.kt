@@ -32,7 +32,8 @@ fun ToolsScreen(
         item { Tool(1, "Break it", "Cut, lose, slow down, send wrong values", AppIcons.Break) { onOpen(Screen.Break) } }
         item { Tool(2, "Firmware update", NOT_YET, AppIcons.Firmware) }
         item { Tool(3, "Save from the board", NOT_YET, AppIcons.Save) }
-        item { Tool(4, "Encryption", NOT_YET, AppIcons.Lock) }
+        val key = view.keyId?.let { "This target has key $it" } ?: "This link is not protected"
+        item { Tool(4, "Encryption", key, AppIcons.Lock) { onOpen(Screen.Encryption) } }
     }
 }
 

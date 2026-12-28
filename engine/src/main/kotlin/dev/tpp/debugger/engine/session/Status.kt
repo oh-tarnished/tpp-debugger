@@ -17,9 +17,10 @@ sealed interface Status {
         val sameContract: Boolean,
     ) : Status
 
-    /** The two sides cannot work together; [why] is for a person. */
+    /** The two sides cannot work together; [why] is for a person. [aboutKey] when another key, or none, may help. */
     data class Refused(
         val why: String,
+        val aboutKey: Boolean = false,
     ) : Status
 
     /** It did not connect; [problem] says why. */

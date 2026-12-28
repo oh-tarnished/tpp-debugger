@@ -55,9 +55,20 @@ class SessionView(
     val tests: List<TestLine>,
     /** What a person started. */
     val work: Work,
+    /** The number of the key that protects the link, or null when nothing does. */
+    val keyId: Int? = null,
 ) {
     /** Whether calls can be made now. */
     val isOpen: Boolean get() = status is Status.Open
+
+    /** Whether what passes is protected, in words. Link opens a session with a key only when both sides proved that they have it. */
+    val protection: String
+        get() =
+            when {
+                keyId == null -> "No"
+                isOpen -> "Yes, with key $keyId"
+                else -> "Not open, key $keyId is ready"
+            }
 
     /** Whether the session is over, so that connecting again makes sense. */
     val isOver: Boolean get() = status is Status.Failed || status == Status.Ended

@@ -73,7 +73,7 @@ data class Health(
                     } else {
                         "It did not connect" to status.problem.message.orEmpty()
                     }
-                is Status.Refused -> "The two sides do not fit" to status.why
+                is Status.Refused -> (if (status.aboutKey) "The link cannot be protected" else "The two sides do not fit") to "${status.why}."
                 Status.Ended -> "Disconnected" to "You ended this session. What it recorded is still here."
                 is Status.Connecting -> waiting(status, now)
                 is Status.Open -> open(problem, counts, status)

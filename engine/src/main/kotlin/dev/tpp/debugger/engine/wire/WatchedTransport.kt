@@ -28,24 +28,29 @@ interface WireWatcher {
     /** The connection ended; [reason] is what the transport says about it. */
     fun down(reason: String?)
 
-    /** One unit passed, or was [lost] on purpose. */
+    /**
+     * One unit passed, or was [lost] on purpose. [inside] is what a sealed packet to the device holds; it is null for a
+     * plain packet, and for a sealed one from the device, which is opened later.
+     */
     fun unit(
         way: Way,
         bytes: ByteArray,
         lost: Boolean,
+        inside: ByteArray? = null,
     )
 }
 
 /**
  * A transport of Link that shows every unit to [watcher] and lets [faults] get in the way. Link and the device cannot
  * tell it from the transport inside it, so it works with Bluetooth, UDP and any other one. [explain] puts the reason of
- * an end into words.
+ * an end into words. [insideOf] gives what a sealed packet holds that is about to be sent.
  */
 class WatchedTransport(
     private val inner: Transport,
     private val watcher: WireWatcher,
     private val faults: Faults,
     private val explain: (DownReason) -> String = { it.toString() },
+    private val insideOf: (ByteArray) -> ByteArray? = { null },
 ) : Transport {
     /** What reaches the one collector: an event of the transport, a cut that starts or ends, or the end. */
     private sealed interface Input {
@@ -110,28 +115,18 @@ class WatchedTransport(
     }
 
     override suspend fun send(unit: ByteArray) {
+        val inside = insideOf(unit)
         if (faults.cut) return
         if (faults.delayMs > 0) delay(faults.delayMs)
         val lost = faults.loses()
-        watcher.unit(Way.SENT, unit, lost)
+        watcher.unit(Way.SENT, unit, lost, inside)
         if (lost) return
         inner.send(unit)
-        if (carriesMessage(unit) && faults.takeTwice()) {
-            watcher.unit(Way.SENT, unit, false)
+        if (carriesMessage(inside ?: unit) && faults.takeTwice()) {
+            watcher.unit(Way.SENT, unit, false, inside)
             inner.send(unit)
         }
     }
 
     override fun close(): Unit = inner.close()
-
-    /** Whether [unit] is a data packet of an application channel (specification of Link, 3.1 and 3.2). */
-    private fun carriesMessage(unit: ByteArray): Boolean =
-        unit.size > 1 && unit[0].toInt() shr TYPE_SHIFT and TYPE_MASK == TYPE_DATA && unit[1].toInt() and CHANNEL_BITS != 0
-
-    private companion object {
-        const val TYPE_SHIFT = 4
-        const val TYPE_MASK = 3
-        const val TYPE_DATA = 1
-        const val CHANNEL_BITS = 0xF0
-    }
 }

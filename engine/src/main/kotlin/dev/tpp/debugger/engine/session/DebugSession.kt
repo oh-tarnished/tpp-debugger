@@ -17,7 +17,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -35,6 +34,7 @@ private const val CLOSE_LIMIT_MS = 2000L
  * @param parent the scope that ends the session with it; its dispatcher runs the link
  * @param now a clock in milliseconds that never goes back
  * @property faults what gets in the way, on purpose
+ * @param key protects the link, or null for a link that is not protected; the session overwrites it when it ends
  */
 class DebugSession(
     val target: Target,
@@ -43,11 +43,14 @@ class DebugSession(
     parent: CoroutineScope,
     private val now: () -> Long,
     val faults: Faults = Faults(),
+    private val key: LinkKey? = null,
 ) {
     private val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[kotlinx.coroutines.Job]))
     private val began = now()
-    private val statusNow = MutableStateFlow<Status>(Status.Connecting(0, lostBefore = false))
     private var link: Link? = null
+
+    /** The number of the key that this session uses, or null when the link is not protected. */
+    val keyId: Int? = key?.id
 
     /** Everything that happened. */
     val log: EventLog = EventLog()
@@ -55,8 +58,10 @@ class DebugSession(
     /** Reads the wire and counts. */
     val tracker: Tracker = Tracker(contract, target.carrier.word, log, ::elapsedMs)
 
+    private val keeper = StatusKeeper(tracker, contract.config.namesCount, isProtected = key != null, ::elapsedMs)
+
     /** How the connection is doing. */
-    val status: StateFlow<Status> = statusNow
+    val status: StateFlow<Status> = keeper.status
 
     /** The time since the session was started, in milliseconds. */
     fun elapsedMs(): Long = now() - began
@@ -66,16 +71,17 @@ class DebugSession(
         tracker.note("Connection", "Connecting over ${target.carrier.word}")
         scope.launch {
             try {
+                val protection = key?.protection(tracker::opened)
                 val opened =
-                    connector.connect(target, contract.config, scope) { inner ->
+                    connector.connect(target, contract.config.copy(security = protection?.config), scope) { inner ->
                         tracker.attach(inner.facts)
-                        WatchedTransport(inner, tracker, faults, ::explain)
+                        WatchedTransport(inner, tracker, faults, ::explain) { protection?.crypto?.insideOf(it) }
                     }
                 link = opened
                 follow(opened)
             } catch (problem: ConnectProblem) {
                 tracker.note("Connection", problem.message.orEmpty(), bad = true)
-                statusNow.value = Status.Failed(problem)
+                keeper.end(Status.Failed(problem))
             }
         }
     }
@@ -83,18 +89,18 @@ class DebugSession(
     // An old key does not mend by itself, so the session says so instead of trying forever.
     private fun explain(reason: DownReason): String {
         val problem = connector.explain(reason)
-        if (problem.kind == ProblemKind.OLD_PAIRING) statusNow.value = Status.Failed(problem)
+        if (problem.kind == ProblemKind.OLD_PAIRING) keeper.end(Status.Failed(problem))
         return problem.message.orEmpty()
     }
 
     // The collectors start without a dispatch, so that they listen before the session opens.
     private fun follow(link: Link) {
         for (topic in contract.topics) listen { link.subscribe(topic.channel, topic.id).collect { } }
-        listen { link.state.collect(::changed) }
+        listen { link.state.collect(keeper::changed) }
         listen { link.events.collect(::noticed) }
         listen {
             while (true) {
-                if (statusNow.value is Status.Open) tracker.tick()
+                if (status.value is Status.Open) tracker.tick()
                 delay(TICK_MS)
             }
         }
@@ -110,34 +116,11 @@ class DebugSession(
         }
     }
 
-    private fun changed(state: LinkState) {
-        val before = statusNow.value
-        statusNow.value =
-            when (state) {
-                is LinkState.Open -> {
-                    val same = state.schemasEqual && state.namesAgreed == contract.config.namesCount
-                    tracker.opened(if (same) "The session is open" else "The session is open, but the contracts differ")
-                    Status.Open(elapsedMs(), same)
-                }
-                LinkState.Incompatible -> Status.Refused("The device speaks another version of Link")
-                is LinkState.Established ->
-                    state.refused?.let { Status.Refused("The device refused the session: ${it.name}") } ?: before.waiting()
-                LinkState.Closed, LinkState.Connecting -> before.waiting()
-            }
-    }
-
-    private fun Status.waiting(): Status =
-        when (this) {
-            is Status.Open -> {
-                tracker.note("Session", "The session was lost", bad = !tracker.onPurpose)
-                Status.Connecting(elapsedMs(), lostBefore = true)
-            }
-            is Status.Connecting, Status.Ended, is Status.Failed -> this
-            is Status.Refused -> Status.Connecting(elapsedMs(), lostBefore = true)
-        }
-
     private fun noticed(notice: LinkNotice) {
-        if (notice is LinkNotice.TransportFault) tracker.note("Connection", "Fault: ${notice.cause.message}", bad = true)
+        when (notice) {
+            is LinkNotice.TransportFault -> tracker.note("Connection", "Fault: ${notice.cause.message}", bad = true)
+            is LinkNotice.Event -> refusalIn(notice.event, keyId ?: 0)?.let { why -> if (link?.state?.value !is LinkState.Open) keeper.refuse(why) }
+        }
     }
 
     /** Calls [entry] with the bytes [payload]. It never throws for a failed call. */
@@ -148,13 +131,13 @@ class DebugSession(
 
     /** Waits until the session is open; false when it did not open in [limitMs]. */
     suspend fun awaitOpen(limitMs: Long): Boolean =
-        withTimeoutOrNull(limitMs) { statusNow.first { it is Status.Open || it is Status.Failed || it is Status.Ended } } is Status.Open
+        withTimeoutOrNull(limitMs) { status.first { it is Status.Open || it is Status.Failed || it is Status.Ended } } is Status.Open
 
     /** Lets nothing pass for [forMs]: Link sees the connection end, and starts a new session after it. */
     suspend fun cut(forMs: Long) {
         try {
             faults.cut = true
-            withTimeoutOrNull(forMs) { statusNow.first { it !is Status.Open } }
+            withTimeoutOrNull(forMs) { status.first { it !is Status.Open } }
             delay(forMs)
         } finally {
             faults.cut = false
@@ -163,7 +146,7 @@ class DebugSession(
 
     /** Says goodbye to the device, closes the connection and stops everything. */
     suspend fun close() {
-        statusNow.value = Status.Ended
+        keeper.end(Status.Ended)
         try {
             faults.cut = false
             withTimeoutOrNull(CLOSE_LIMIT_MS) { link?.close() }
@@ -171,6 +154,7 @@ class DebugSession(
             throw stopped
         } finally {
             scope.cancel()
+            key?.wipe()
         }
     }
 }

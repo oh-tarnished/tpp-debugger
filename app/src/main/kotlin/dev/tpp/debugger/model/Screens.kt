@@ -76,6 +76,9 @@ sealed interface Screen {
     /** Trouble on purpose. */
     data object Break : Screen
 
+    /** The key that protects the link. */
+    data object Encryption : Screen
+
     /** What can be debugged. */
     data object Targets : Screen
 
@@ -98,7 +101,7 @@ sealed interface Screen {
                 Health -> Tab.HEALTH
                 Traffic, is Message -> Tab.TRAFFIC
                 Calls -> Tab.CALLS
-                Tools, Tests, Break -> Tab.TOOLS
+                Tools, Tests, Break, Encryption -> Tab.TOOLS
                 Targets, AddContract, Discover, Diagnose, Examples -> Tab.TARGETS
             }
 }

@@ -82,6 +82,7 @@ object Fixtures {
         tests: List<TestLine> = TestPlan.of(contract).map { TestLine(it.title, it.note, TestState.WAITING) },
         work: Work = Work(),
         name: String = "tpp-thermometer",
+        keyId: Int? = null,
     ): SessionView {
         val counts = if (events.isEmpty()) Counts() else Counts(received = 742, sent = 24, again = 3, dropped = 1, refused = if (bad) 1 else 0, sessions = 2)
         return SessionView(
@@ -96,6 +97,7 @@ object Fixtures {
             unitSize = if (status is Status.Open) 244 else 0,
             tests = tests,
             work = work,
+            keyId = keyId,
         )
     }
 

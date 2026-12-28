@@ -9,7 +9,8 @@ import kotlinx.serialization.json.putJsonObject
 
 /**
  * The events of a session as text, one JSON object in each line: first what was recorded, then the events, oldest
- * first. Other programs can read it line by line.
+ * first. Other programs can read it line by line. [protected] says whether the link was; the text holds no key, but it
+ * does hold the messages as they were before they were sealed.
  */
 fun recordingOf(
     target: String,
@@ -17,6 +18,7 @@ fun recordingOf(
     contract: String,
     counts: Counts,
     events: List<LogEvent>,
+    protected: Boolean = false,
 ): String =
     buildString {
         val head =
@@ -24,6 +26,7 @@ fun recordingOf(
                 put("target", target)
                 put("carrier", carrier)
                 put("contract", contract)
+                put("protected", protected)
                 put("received", counts.received)
                 put("sent", counts.sent)
                 put("sent_again", counts.again)

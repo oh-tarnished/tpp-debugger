@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.engine.session.Status
+import dev.tpp.debugger.model.Address
 import dev.tpp.debugger.model.DebuggerModel
 import dev.tpp.debugger.model.OwnContract
 import dev.tpp.debugger.model.Recording
@@ -36,6 +37,7 @@ fun TargetsRoute(
     val known by model.contracts.known.collectAsStateWithLifecycle()
     var leaving by remember { mutableStateOf<OwnContract?>(null) }
     var deleting by remember { mutableStateOf<Recording?>(null) }
+    var forgetting by remember { mutableStateOf<Address?>(null) }
     val live = sessions.map { holder -> sessionRow(model, holder, holder === current) }
     val rest =
         addresses.filter { address -> sessions.none { it.session.target.id == address.address } }.map { address ->
@@ -48,7 +50,7 @@ fun TargetsRoute(
                 good = null,
                 current = false,
                 open = { if (contract != null) connectTo(model, context, asker, address.target(), contract) else model.navigator.open(Screen.Discover) },
-                forget = { model.addresses.remove(address) },
+                forget = { if (model.keys.of(address.target()) == null) model.addresses.remove(address) else forgetting = address },
             )
         }
     TargetsScreen(
@@ -77,6 +79,18 @@ fun TargetsRoute(
                 deleting = null
             },
             onClose = { deleting = null },
+        )
+    }
+    forgetting?.let { address ->
+        DeleteDialog(
+            title = "Forget this address and its key?",
+            text = "The key for ${address.address} is deleted from this phone too. This cannot be undone.",
+            onDelete = {
+                model.keys.delete(address.target())
+                model.addresses.remove(address)
+                forgetting = null
+            },
+            onClose = { forgetting = null },
         )
     }
     leaving?.let { own -> DeleteContract(model, own) { leaving = null } }

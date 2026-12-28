@@ -1,0 +1,129 @@
+package dev.tpp.debugger.engine.tests
+
+import dev.tpp.debugger.engine.contract.Contract
+import dev.tpp.debugger.engine.contract.Entry
+import dev.tpp.debugger.engine.contract.EntryKind
+import dev.tpp.debugger.engine.contract.check
+import dev.tpp.debugger.engine.session.DebugSession
+import dev.tpp.debugger.engine.session.Outcome
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val TOPIC_LIMIT_MS = 15_000L
+private const val OPEN_LIMIT_MS = 20_000L
+private const val CUT_MS = 1000L
+
+/** Makes the tests of a contract from its rules: nothing in here knows a service. */
+object TestPlan {
+    /** Every test of [contract], in the order in which they run. */
+    fun of(contract: Contract): List<TestCase> =
+        contract.topics.map(::arrives) + contract.calls.flatMap(::callTests) + unknown(contract) + listOfNotNull(reconnect(contract))
+
+    private fun arrives(topic: Entry) =
+        TestCase("${topic.name} arrives", "Waits up to 15 seconds, then reads it with the contract") { session ->
+            val after = session.log.snapshot().lastOrNull()?.id ?: 0
+
+            fun found() = session.log.snapshot().firstOrNull { it.id > after && it.entry == topic.id && it.payload != null }
+            withTimeoutOrNull(TOPIC_LIMIT_MS) { session.log.version.first { found() != null } }
+            val decoded = found()?.decoded
+            val broken =
+                topic.request.fields.firstNotNullOfOrNull { field ->
+                    val value = decoded?.fields?.firstOrNull { it.name == field.path }?.value
+                    if (value == "Not sent") "${field.name} is missing".takeIf { field.rules.required } else value?.let { field.check(it.removeSuffix(" " + field.unit)) }
+                }
+            when {
+                decoded == null -> failed("Nothing arrived in 15 seconds")
+                decoded.problem != null -> failed(decoded.problem)
+                broken != null -> failed(broken)
+                else -> passed(decoded.says)
+            }
+        }
+
+    private fun callTests(call: Entry): List<TestCase> {
+        val start = startValues(call)
+        val samples = samplesOf(call).sortedByDescending { it.allowed }
+        val limits =
+            samples.map { sample ->
+                val title = if (sample.allowed) "${call.name} takes ${sample.words}" else "${call.name} refuses ${sample.words}"
+                val note = if (sample.allowed) "${sample.field.name}, the limit itself" else "${sample.field.name}, just outside the rule"
+                ask(call, title, note, start + (sample.field.path to sample.value), sample.allowed)
+            }
+        val plain = ask(call, "${call.name} is answered", start.entries.joinToString { "${it.key}: ${it.value}" }.ifEmpty { "No values" }, start, true)
+        val missing =
+            call.request.fields.filter { it.rules.required }.map { field ->
+                ask(call, "${call.name} without ${field.name} is refused", "The field is required", start - field.path, false)
+            }
+        return (if (limits.any()) emptyList() else listOf(plain)) + limits + missing
+    }
+
+    private fun ask(
+        call: Entry,
+        title: String,
+        note: String,
+        values: Map<String, String>,
+        allowed: Boolean,
+    ) = TestCase(title, note) { session ->
+        val payload = payloadOrNull(call, values) ?: return@TestCase Verdict(TestState.SKIPPED, "The type cannot hold it")
+        val result = session.call(call, payload)
+        val verdict =
+            when (result.outcome) {
+                Outcome.ANSWERED -> if (allowed) passed("Answered: ${result.words}") else failed("Not refused. It answered: ${result.words}")
+                Outcome.REFUSED -> if (allowed) failed("Refused: ${result.words}") else passed("Refused: ${result.words}")
+                Outcome.FAILED -> failed(result.words.replaceFirstChar(Char::uppercase))
+            }
+        if (result.outcome == Outcome.ANSWERED && call.repeatable && !putBack(session, call)) failed("${verdict.words}. The old value could not be set again") else verdict
+    }
+
+    /** Sends the last value that a person set, or the one that the form starts with, so that a test leaves nothing changed. */
+    internal suspend fun putBack(
+        session: DebugSession,
+        call: Entry,
+    ): Boolean {
+        val payload = session.tracker.lastAccepted(call.id) ?: payloadOrNull(call, startValues(call)) ?: return false
+        return session.call(call, payload).outcome == Outcome.ANSWERED
+    }
+
+    private fun unknown(contract: Contract): TestCase {
+        val wrong = unknownCall(contract)
+        return TestCase("An unknown call is refused", "Calls a name that the device does not serve") { session ->
+            if (wrong == null) return@TestCase Verdict(TestState.SKIPPED, "Every name of this contract is a call")
+            val result = session.call(wrong, ByteArray(0))
+            if (result.outcome == Outcome.REFUSED) passed("Refused: ${result.words}") else failed(result.words.replaceFirstChar(Char::uppercase))
+        }
+    }
+
+    private fun reconnect(contract: Contract): TestCase? {
+        val call = contract.calls.firstOrNull { it.repeatable } ?: contract.calls.firstOrNull() ?: return null
+        return TestCase("Works after a reconnect", "Cut, wait, call again") { session ->
+            val began = session.elapsedMs()
+            session.cut(CUT_MS)
+            if (!session.awaitOpen(OPEN_LIMIT_MS)) return@TestCase failed("The session did not open again")
+            val open = session.elapsedMs() - began
+            if (putBack(session, call)) passed("Open again after $open ms, and ${call.name} is answered") else failed("${call.name} has no answer")
+        }
+    }
+
+    private fun passed(words: String) = Verdict(TestState.PASSED, words)
+
+    private fun failed(words: String) = Verdict(TestState.FAILED, words)
+}
+
+/**
+ * A call that both sides can name but the device never serves: a topic, asked as if it were a call. A name that the two
+ * sides do not share would stop on the phone, because Link checks it before it sends.
+ */
+internal fun unknownCall(contract: Contract): Entry? =
+    contract.topics.firstOrNull()?.let { topic ->
+        Entry(
+            id = topic.id,
+            channel = topic.channel,
+            name = "${topic.name}, as a call",
+            kind = EntryKind.CALL,
+            doc = topic.doc,
+            request = topic.request,
+            reply = topic.reply,
+            deadlineMs = 5000,
+            repeatable = false,
+            fromDevice = false,
+        )
+    }

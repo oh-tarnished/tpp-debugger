@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The pulse of the Health screen. -->
+<!-- The mark of The Protobuf Project: the shapes and colours of .github/assets/logo.svg, unchanged. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="54"
-    android:viewportHeight="54">
-    <path
-        android:pathData="M18,27h4l3,-8l4,16l3,-8h4"
-        android:strokeWidth="2.6"
-        android:strokeColor="#2B1F00"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The 256 by 256 drawing of logo.svg, its middle in the middle, inside the 66 dp that every launcher shows. -->
+    <group
+        android:scaleX="0.26"
+        android:scaleY="0.26"
+        android:translateX="20.72"
+        android:translateY="20.72">
+        <path android:pathData="M44,106h52a22,22 0 0 1 0,44h-52a22,22 0 0 1 0,-44z" android:fillColor="#FCC005" />
+        <path android:pathData="M164,106h48a22,22 0 0 1 0,44h-48a22,22 0 0 1 0,-44z" android:fillColor="#4186F5" />
+        <group android:pivotX="96" android:pivotY="128" android:rotation="-45">
+            <path android:pathData="M164,106h48a22,22 0 0 1 0,44h-48a22,22 0 0 1 0,-44z" android:fillColor="#DB4236" />
+        </group>
+        <group android:pivotX="96" android:pivotY="128" android:rotation="45">
+            <path android:pathData="M164,106h48a22,22 0 0 1 0,44h-48a22,22 0 0 1 0,-44z" android:fillColor="#0F9C58" />
+        </group>
+    </group>
 </vector>

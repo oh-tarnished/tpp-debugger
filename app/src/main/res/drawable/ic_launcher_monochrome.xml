@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark in one colour, which the launcher replaces with the person's theme (themed icons). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The 256 by 256 drawing of logo.svg, its middle in the middle, inside the 66 dp that every launcher shows. -->
+    <group
+        android:scaleX="0.26"
+        android:scaleY="0.26"
+        android:translateX="20.72"
+        android:translateY="20.72">
+        <path android:pathData="M44,106h52a22,22 0 0 1 0,44h-52a22,22 0 0 1 0,-44z" android:fillColor="#000000" />
+        <path android:pathData="M164,106h48a22,22 0 0 1 0,44h-48a22,22 0 0 1 0,-44z" android:fillColor="#000000" />
+        <group android:pivotX="96" android:pivotY="128" android:rotation="-45">
+            <path android:pathData="M164,106h48a22,22 0 0 1 0,44h-48a22,22 0 0 1 0,-44z" android:fillColor="#000000" />
+        </group>
+        <group android:pivotX="96" android:pivotY="128" android:rotation="45">
+            <path android:pathData="M164,106h48a22,22 0 0 1 0,44h-48a22,22 0 0 1 0,-44z" android:fillColor="#000000" />
+        </group>
+    </group>
+</vector>

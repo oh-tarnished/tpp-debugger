@@ -95,7 +95,7 @@ data class Health(
             status: Status.Open,
         ): Pair<String, String> =
             when {
-                !status.sameContract -> "The contracts differ" to "The device was built with another contract, so some names may not work."
+                !status.sameContract -> "The contracts differ" to "The device was built with another contract, so calls may not work. Open Discover and choose the one that fits the device."
                 problem?.name == SILENCE -> "It went silent" to "${problem.says}."
                 problem?.way == Way.RECEIVED && problem.kind == EventKind.CALL -> "${problem.name} was refused" to "The device says: ${problem.says.removePrefix("Refused: ")}."
                 problem != null -> "Something went wrong" to "${problem.name}: ${problem.says}."

@@ -14,12 +14,18 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.tpp.debugger.engine.contract.BadValue
 import dev.tpp.debugger.engine.contract.Entry
 import dev.tpp.debugger.engine.contract.check
+import dev.tpp.debugger.engine.contract.colorFields
 import dev.tpp.debugger.engine.session.CallResult
 import dev.tpp.debugger.engine.session.Outcome
 import dev.tpp.debugger.model.FormState
@@ -41,6 +47,8 @@ class CallActions(
     val targets: () -> Unit = {},
     /** Sends what the form holds. */
     val send: (Entry) -> Unit = {},
+    /** Sends what the form holds while a finger moves a slider. */
+    val follow: (Entry) -> Unit = {},
 )
 
 /** Asks the device to do something, with a form that is made from the contract. */
@@ -60,7 +68,7 @@ fun CallsScreen(
             if (calls.size > 1) {
                 block { Choices(calls.map(Entry::name), calls.indexOf(entry), { form.chosen = calls[it].id }) }
             }
-            block { CallCard(entry, form, view, actions.send) }
+            block { CallCard(entry, form, view, actions) }
         }
         if (view.work.results.isNotEmpty()) {
             block { Heading("Answers") }
@@ -77,7 +85,7 @@ private fun CallCard(
     entry: Entry,
     form: FormState,
     view: SessionView,
-    onSend: (Entry) -> Unit,
+    actions: CallActions,
 ) {
     val values = form.valuesOf(entry)
     val broken = entry.request.fields.any { it.check(values[it.path].orEmpty()) != null }
@@ -88,11 +96,20 @@ private fun CallCard(
     ) {
         if (view.contract.calls.size == 1) Text(entry.name, style = monoTitle())
         Text(entry.doc, style = MaterialTheme.typography.bodyLarge)
-        for (field in entry.request.fields) FieldInput(field, values[field.path].orEmpty()) { form.type(entry, field.path, it) }
+        val color = remember(entry) { entry.request.colorFields() }
+        var numbers by rememberSaveable(entry.id) { mutableStateOf(false) }
+        for (field in entry.request.fields) {
+            if (color != null && !numbers && field.path in color.paths) continue
+            FieldInput(field, values[field.path].orEmpty()) { form.type(entry, field.path, it) }
+        }
+        if (color != null) {
+            if (!numbers) ColorInput(color, values, { path, text -> form.type(entry, path, text) }) { if (view.isOpen) actions.follow(entry) }
+            Choices(listOf("Sliders", "Numbers"), if (numbers) 1 else 0, { numbers = it == 1 })
+        }
         if (impossible != null) Text(impossible, color = MaterialTheme.colorScheme.error)
         BigButton(
             text = if (broken) "Send anyway" else "Send",
-            onClick = { onSend(entry) },
+            onClick = { actions.send(entry) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
             enabled = impossible == null && view.isOpen,
         )

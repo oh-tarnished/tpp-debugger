@@ -5,8 +5,10 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import dev.tpp.debugger.bluetooth.BluetoothConnector
 import dev.tpp.debugger.engine.contract.Contract
+import dev.tpp.debugger.engine.contract.LIGHT_NAME
 import dev.tpp.debugger.engine.contract.ProtoContract
 import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
+import dev.tpp.debugger.engine.contract.RAW_THERMOMETER_NAME
 import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.engine.session.DebugSession
 import dev.tpp.debugger.engine.session.Target
@@ -25,7 +27,17 @@ import kotlinx.coroutines.launch
 private const val BETWEEN_CONNECTS_MS = 2000L
 
 /** The contracts that the app knows. */
-val CONTRACTS: List<Contract> by lazy { listOf(RAW_THERMOMETER, ProtoContract.starter()) }
+val CONTRACTS: List<Contract> by lazy { listOf(RAW_THERMOMETER, ProtoContract.starter(), ProtoContract.light()) }
+
+/** The contract that fits a device with the advertised [name] best; the starter service for a name that says nothing. */
+fun contractFor(name: String): Contract {
+    val (raw, starter, light) = CONTRACTS
+    return when (name) {
+        RAW_THERMOMETER_NAME -> raw
+        LIGHT_NAME -> light
+        else -> starter
+    }
+}
 
 /** What the app holds for as long as it runs: the sessions, the addresses and the recordings. */
 class DebuggerModel(

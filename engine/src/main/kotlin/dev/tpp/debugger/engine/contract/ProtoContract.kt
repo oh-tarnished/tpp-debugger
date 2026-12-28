@@ -10,6 +10,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 
+/** The name that the build light advertises. */
+const val LIGHT_NAME: String = "Build light"
+
 private const val PROTOBUF_CODEC = 1
 private const val STREAM_WINDOW = 4
 private const val DIGEST_BYTES = 4
@@ -24,40 +27,56 @@ private fun JsonObject.number(key: String): Int = getValue(key).jsonPrimitive.in
  * comments), and the contract file of protoc-gen-link, which holds the numbers on the wire.
  */
 object ProtoContract {
-    /** Reads [descriptors] and [numbers]; an exception says what is missing or does not fit. */
+    /**
+     * Reads [descriptors] and [numbers]; an exception says what is missing or does not fit. The service is the first
+     * one of the file; the link settings are those of all its services, because they share one link. [starts] has values
+     * that a form starts with, by the path of the field.
+     */
     fun read(
         descriptors: ByteArray,
         numbers: String,
+        starts: Map<String, String> = emptyMap(),
     ): Contract {
         val files = ProtoFiles(descriptors)
         val shapes = ProtoRules(files)
         val root = Json.parseToJsonElement(numbers).jsonObject
-        val service = root.getValue("services").jsonArray.first().jsonObject
-        val items = service.getValue("items").jsonArray.map { it.jsonObject }
+        val services = root.getValue("services").jsonArray.map { it.jsonObject }
+        val service = services.first()
+
+        fun itemsOf(of: JsonObject) = of.getValue("items").jsonArray.map { it.jsonObject }
         val fullName = service.text("full_name")
         return Contract(
             id = fullName,
             title = fullName.substringAfterLast('.'),
             source = service.text("file").substringAfterLast('/'),
             about = service.text("doc"),
-            entries = items.map { entry(it, files, shapes) },
-            config = config(root, items),
+            entries = itemsOf(service).map { entry(it, files, shapes, starts) },
+            config = config(root, services.flatMap(::itemsOf)),
         )
     }
 
     /** The starter service of the Link repository, acme.thermo.v1.Thermometer. */
-    fun starter(): Contract {
-        fun resource(name: String) = checkNotNull(ProtoContract::class.java.getResourceAsStream("/contracts/$name")) { "no $name" }
-        val numbers = resource("thermo.link.json").use { it.readBytes().decodeToString() }
-        return resource("thermo.binpb").use { read(it.readBytes(), numbers) }
+    fun starter(): Contract = builtIn("thermo")
+
+    /** The build light of the firmware repository, buildlight.v1.BuildLight. */
+    fun light(): Contract = builtIn("buildlight", mapOf("name" to "light"))
+
+    private fun builtIn(
+        name: String,
+        starts: Map<String, String> = emptyMap(),
+    ): Contract {
+        fun resource(file: String) =
+            checkNotNull(ProtoContract::class.java.getResourceAsStream("/contracts/$file")) { "no $file" }.use { it.readBytes() }
+        return read(resource("$name.binpb"), resource("$name.link.json").decodeToString(), starts)
     }
 
     private fun entry(
         item: JsonObject,
         files: ProtoFiles,
         rules: ProtoRules,
+        starts: Map<String, String>,
     ): Entry {
-        fun shape(side: String) = ProtoShape(files.message(item.getValue(side).jsonObject.text("full_name")), files, rules)
+        fun shape(side: String) = ProtoShape(files.message(item.getValue(side).jsonObject.text("full_name")), files, rules, starts)
         return Entry(
             id = item.number("id"),
             channel = item.number("channel"),

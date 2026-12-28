@@ -18,14 +18,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.tpp.debugger.engine.contract.Contract
-import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
-import dev.tpp.debugger.engine.contract.RAW_THERMOMETER_NAME
 import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.engine.session.Target
 import dev.tpp.debugger.model.Address
 import dev.tpp.debugger.model.CONTRACTS
 import dev.tpp.debugger.model.Found
 import dev.tpp.debugger.model.ScanStop
+import dev.tpp.debugger.model.contractFor
 import dev.tpp.debugger.ui.AppIcons
 import dev.tpp.debugger.ui.BigButton
 import dev.tpp.debugger.ui.Choices
@@ -80,12 +79,11 @@ private fun candidates(
 ): List<Candidate> {
     val radio =
         found.heard.map { heard ->
-            val raw = heard.target.name == RAW_THERMOMETER_NAME
-            Candidate(heard.target, "Bluetooth, ${heard.strength} dBm", if (raw) RAW_THERMOMETER else CONTRACTS.last())
+            Candidate(heard.target, "Bluetooth, ${heard.strength} dBm", contractFor(heard.target.name))
         }
     val network =
         addresses.map { address ->
-            val contract = CONTRACTS.firstOrNull { it.id == address.contractId } ?: CONTRACTS.last()
+            val contract = CONTRACTS.firstOrNull { it.id == address.contractId } ?: contractFor("")
             Candidate(address.target(), "UDP, an address you added", contract)
         }
     return when (place) {

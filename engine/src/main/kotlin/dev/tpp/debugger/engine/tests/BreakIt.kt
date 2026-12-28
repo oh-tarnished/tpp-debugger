@@ -1,6 +1,7 @@
 package dev.tpp.debugger.engine.tests
 
 import dev.tpp.debugger.engine.log.EventKind
+import dev.tpp.debugger.engine.session.CallResult
 import dev.tpp.debugger.engine.session.DebugSession
 import dev.tpp.debugger.engine.session.Outcome
 import dev.tpp.debugger.engine.wire.Way
@@ -67,15 +68,17 @@ class BreakIt(
             session.contract.calls.firstNotNullOfOrNull { call -> samplesOf(call).firstOrNull { !it.allowed }?.let { call to it } }
                 ?: return TroubleResult(Trouble.WRONG_VALUE, false, "No rule of this contract can be broken")
         val payload = call.request.encode(startValues(call) + (sample.field.path to sample.value))
-        val result = session.call(call, payload)
+        var result: CallResult? = null
+        try {
+            result = session.call(call, payload)
+        } finally {
+            if (call.repeatable && result?.outcome != Outcome.REFUSED) PutBack(session).surely(call)
+        }
         val sent = "${call.name} with ${sample.words}"
         return when (result.outcome) {
             Outcome.REFUSED -> TroubleResult(Trouble.WRONG_VALUE, true, "$sent was refused")
             Outcome.FAILED -> TroubleResult(Trouble.WRONG_VALUE, false, "$sent: ${result.words}")
-            Outcome.ANSWERED -> {
-                if (call.repeatable) TestPlan.putBack(session, call)
-                TroubleResult(Trouble.WRONG_VALUE, false, "$sent was not refused. It answered: ${result.words}")
-            }
+            Outcome.ANSWERED -> TroubleResult(Trouble.WRONG_VALUE, false, "$sent was not refused. It answered: ${result.words}")
         }
     }
 

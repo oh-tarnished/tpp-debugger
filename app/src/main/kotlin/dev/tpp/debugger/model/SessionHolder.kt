@@ -1,0 +1,170 @@
+package dev.tpp.debugger.model
+
+import dev.tpp.debugger.engine.contract.BadValue
+import dev.tpp.debugger.engine.contract.Entry
+import dev.tpp.debugger.engine.health.Health
+import dev.tpp.debugger.engine.log.LogEvent
+import dev.tpp.debugger.engine.log.recordingOf
+import dev.tpp.debugger.engine.session.DebugSession
+import dev.tpp.debugger.engine.tests.BreakIt
+import dev.tpp.debugger.engine.tests.TestRunner
+import dev.tpp.debugger.engine.tests.Trouble
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val REFRESH_MS = 250L
+private const val KEEP_MS = 2000L
+private const val KEEP_RESULTS = 20
+
+/** How long a goodbye waits for a stopped test to set the device back. */
+private const val SET_BACK_MS = 5000L
+
+/** One session with what the screens keep about it. It outlives the screens. */
+class SessionHolder(
+    /** The session. */
+    val session: DebugSession,
+    private val scope: CoroutineScope,
+) {
+    private val runner = TestRunner(session)
+    private val breaker = BreakIt(session)
+    private val work = MutableStateFlow(Work())
+    private var testJob: Job? = null
+
+    /** What the traffic list is showing. */
+    val traffic: TrafficState = TrafficState()
+
+    /** What is filled in on the calls screen. */
+    val form: FormState = FormState(session.contract)
+
+    /** The session now, renewed four times a second while somebody looks. */
+    val view: StateFlow<SessionView> =
+        flow {
+            while (true) {
+                emit(look())
+                delay(REFRESH_MS)
+            }
+        }.stateIn(scope, SharingStarted.WhileSubscribed(KEEP_MS), look())
+
+    private fun look(): SessionView {
+        val events = session.log.snapshot()
+        val counts = session.tracker.counts.value
+        val status = session.status.value
+        val now = session.elapsedMs()
+        return SessionView(
+            name = session.target.name,
+            carrier = session.target.carrier.word,
+            contract = session.contract,
+            status = status,
+            health = Health.of(events, counts, status, now),
+            counts = counts,
+            events = events,
+            elapsedMs = now,
+            unitSize = session.tracker.unitSize,
+            tests = runner.lines.value,
+            work = work.value,
+        )
+    }
+
+    /** Starts all tests, or stops them when they run. */
+    fun toggleTests() {
+        if (work.value.testing) {
+            testJob?.cancel()
+            return
+        }
+        if (work.value.busy) return
+        work.update { it.copy(testing = true) }
+        testJob =
+            scope.launch {
+                try {
+                    runner.run()
+                } finally {
+                    work.update { it.copy(testing = false) }
+                }
+            }
+    }
+
+    /** Makes [trouble] once. */
+    fun cause(trouble: Trouble) {
+        if (work.value.busy) return
+        work.update { it.copy(causing = trouble) }
+        scope.launch {
+            try {
+                val result = breaker.cause(trouble)
+                work.update { it.copy(troubles = (listOf(result) + it.troubles).take(KEEP_RESULTS)) }
+            } finally {
+                work.update { it.copy(causing = null) }
+            }
+        }
+    }
+
+    /** Loses [percent] of 100 packets from now on. */
+    fun lose(percent: Int) {
+        session.faults.losePercent = percent
+        work.update { it.copy(losePercent = percent) }
+    }
+
+    /** Holds every packet back for [ms] from now on. */
+    fun slowDown(ms: Long) {
+        session.faults.delayMs = ms
+        work.update { it.copy(delayMs = ms) }
+    }
+
+    /** Calls [entry] with what the form holds; does nothing when the form cannot become a message. */
+    fun call(entry: Entry) {
+        try {
+            send(entry, entry.request.encode(form.valuesOf(entry)))
+        } catch (impossible: BadValue) {
+            // the form shows why, and its button is off
+        }
+    }
+
+    /** Sends the call of [event] once more, with the same bytes. */
+    fun sendAgain(event: LogEvent) {
+        val entry = session.contract.calls.firstOrNull { it.id == event.entry } ?: return
+        send(entry, event.payload ?: return)
+    }
+
+    private fun send(
+        entry: Entry,
+        payload: ByteArray,
+    ) {
+        work.update { it.copy(calling = true) }
+        scope.launch {
+            try {
+                val result = session.call(entry, payload)
+                work.update { it.copy(results = (listOf(result) + it.results).take(KEEP_RESULTS)) }
+            } finally {
+                work.update { it.copy(calling = false) }
+            }
+        }
+    }
+
+    /** Puts a mark into the traffic. */
+    fun mark(): Unit = session.tracker.note("Mark", "You marked this moment")
+
+    /** Everything that happened, as text. */
+    fun recording(): String =
+        recordingOf(
+            target = session.target.name,
+            carrier = session.target.carrier.word,
+            contract = session.contract.source,
+            counts = session.tracker.counts.value,
+            events = session.log.snapshot(),
+        )
+
+    /** Ends the session; what it recorded stays. */
+    suspend fun close() {
+        testJob?.cancel()
+        withTimeoutOrNull(SET_BACK_MS) { testJob?.join() }
+        session.close()
+    }
+}

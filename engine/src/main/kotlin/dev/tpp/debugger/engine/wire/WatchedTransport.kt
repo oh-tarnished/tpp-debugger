@@ -1,5 +1,6 @@
 package dev.tpp.debugger.engine.wire
 
+import dev.tpp.link.DownReason
 import dev.tpp.link.Transport
 import dev.tpp.link.TransportEvent
 import dev.tpp.link.core.TransportFacts
@@ -37,12 +38,14 @@ interface WireWatcher {
 
 /**
  * A transport of Link that shows every unit to [watcher] and lets [faults] get in the way. Link and the device cannot
- * tell it from the transport inside it, so it works with Bluetooth, UDP and any other one.
+ * tell it from the transport inside it, so it works with Bluetooth, UDP and any other one. [explain] puts the reason of
+ * an end into words.
  */
 class WatchedTransport(
     private val inner: Transport,
     private val watcher: WireWatcher,
     private val faults: Faults,
+    private val explain: (DownReason) -> String = { it.toString() },
 ) : Transport {
     /** What reaches the one collector: an event of the transport, a cut that starts or ends, or the end. */
     private sealed interface Input {
@@ -93,7 +96,7 @@ class WatchedTransport(
         }
 
     private fun reasonOf(event: TransportEvent?): String? =
-        if (event is TransportEvent.Down) event.reason?.toString() else "Cut on purpose"
+        if (event is TransportEvent.Down) event.reason?.let(explain) else "Cut on purpose"
 
     private suspend fun receive(
         event: TransportEvent.Received,

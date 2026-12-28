@@ -6,6 +6,7 @@ import dev.tpp.debugger.engine.log.EventLog
 import dev.tpp.debugger.engine.log.Tracker
 import dev.tpp.debugger.engine.wire.Faults
 import dev.tpp.debugger.engine.wire.WatchedTransport
+import dev.tpp.link.DownReason
 import dev.tpp.link.Link
 import dev.tpp.link.LinkClosed
 import dev.tpp.link.LinkNotice
@@ -68,7 +69,7 @@ class DebugSession(
                 val opened =
                     connector.connect(target, contract.config, scope) { inner ->
                         tracker.attach(inner.facts)
-                        WatchedTransport(inner, tracker, faults)
+                        WatchedTransport(inner, tracker, faults, ::explain)
                     }
                 link = opened
                 follow(opened)
@@ -77,6 +78,13 @@ class DebugSession(
                 statusNow.value = Status.Failed(problem)
             }
         }
+    }
+
+    // An old key does not mend by itself, so the session says so instead of trying forever.
+    private fun explain(reason: DownReason): String {
+        val problem = connector.explain(reason)
+        if (problem.kind == ProblemKind.OLD_PAIRING) statusNow.value = Status.Failed(problem)
+        return problem.message.orEmpty()
     }
 
     // The collectors start without a dispatch, so that they listen before the session opens.

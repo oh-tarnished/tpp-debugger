@@ -4,6 +4,7 @@ import dev.tpp.debugger.engine.contract.Contract
 import dev.tpp.debugger.engine.contract.Entry
 import dev.tpp.debugger.engine.contract.EntryKind
 import dev.tpp.debugger.engine.contract.check
+import dev.tpp.debugger.engine.session.CallResult
 import dev.tpp.debugger.engine.session.DebugSession
 import dev.tpp.debugger.engine.session.Outcome
 import kotlinx.coroutines.flow.first
@@ -12,6 +13,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val TOPIC_LIMIT_MS = 15_000L
 private const val OPEN_LIMIT_MS = 20_000L
 private const val CUT_MS = 1000L
+private const val SET_BACK = " The old value is set again at once, also when you stop or the link is lost"
 
 /** Makes the tests of a contract from its rules: nothing in here knows a service. */
 object TestPlan {
@@ -45,7 +47,7 @@ object TestPlan {
         val limits =
             samples.map { sample ->
                 val title = if (sample.allowed) "${call.name} takes ${sample.words}" else "${call.name} refuses ${sample.words}"
-                val note = if (sample.allowed) "${sample.field.name}, the limit itself" else "${sample.field.name}, just outside the rule"
+                val note = if (sample.allowed) "${sample.field.name}, the limit itself.${if (call.repeatable) SET_BACK else ""}" else "${sample.field.name}, just outside the rule"
                 ask(call, title, note, start + (sample.field.path to sample.value), sample.allowed)
             }
         val plain = ask(call, "${call.name} is answered", start.entries.joinToString { "${it.key}: ${it.value}" }.ifEmpty { "No values" }, start, true)
@@ -64,23 +66,40 @@ object TestPlan {
         allowed: Boolean,
     ) = TestCase(title, note) { session ->
         val payload = payloadOrNull(call, values) ?: return@TestCase Verdict(TestState.SKIPPED, "The type cannot hold it")
-        val result = session.call(call, payload)
-        val verdict =
-            when (result.outcome) {
-                Outcome.ANSWERED -> if (allowed) passed("Answered: ${result.words}") else failed("Not refused. It answered: ${result.words}")
-                Outcome.REFUSED -> if (allowed) failed("Refused: ${result.words}") else passed("Refused: ${result.words}")
-                Outcome.FAILED -> failed(result.words.replaceFirstChar(Char::uppercase))
-            }
-        if (result.outcome == Outcome.ANSWERED && call.repeatable && !putBack(session, call)) failed("${verdict.words}. The old value could not be set again") else verdict
+        var result: CallResult? = null
+        var back: String? = null
+        try {
+            result = session.call(call, payload)
+        } finally {
+            // Also when the tests are stopped or the answer is lost: the device may have taken the value all the same.
+            if (call.repeatable && result?.outcome != Outcome.REFUSED) back = PutBack(session).surely(call)
+        }
+        verdictOf(checkNotNull(result), allowed, call.repeatable, back)
     }
 
-    /** Sends the last value that a person set, or the one that the form starts with, so that a test leaves nothing changed. */
-    internal suspend fun putBack(
-        session: DebugSession,
-        call: Entry,
-    ): Boolean {
-        val payload = session.tracker.lastAccepted(call.id) ?: payloadOrNull(call, startValues(call)) ?: return false
-        return session.call(call, payload).outcome == Outcome.ANSWERED
+    private fun verdictOf(
+        result: CallResult,
+        allowed: Boolean,
+        repeatable: Boolean,
+        back: String?,
+    ): Verdict {
+        if (result.outcome == Outcome.REFUSED) {
+            return if (allowed) failed("Refused: ${result.words}") else passed("Refused: ${result.words}")
+        }
+        val end =
+            when {
+                !repeatable -> ""
+                back == null -> ". The old value could not be set again"
+                else -> ". Set back to $back"
+            }
+        val answered = result.outcome == Outcome.ANSWERED
+        val words =
+            when {
+                !answered -> result.words.replaceFirstChar(Char::uppercase)
+                allowed -> "Answered: ${result.words}"
+                else -> "Not refused. It answered: ${result.words}"
+            }
+        return if (answered && allowed && (back != null || !repeatable)) passed(words + end) else failed(words + end)
     }
 
     private fun unknown(contract: Contract): TestCase {
@@ -99,7 +118,7 @@ object TestPlan {
             session.cut(CUT_MS)
             if (!session.awaitOpen(OPEN_LIMIT_MS)) return@TestCase failed("The session did not open again")
             val open = session.elapsedMs() - began
-            if (putBack(session, call)) passed("Open again after $open ms, and ${call.name} is answered") else failed("${call.name} has no answer")
+            if (PutBack(session).once(call) != null) passed("Open again after $open ms, and ${call.name} is answered") else failed("${call.name} has no answer")
         }
     }
 

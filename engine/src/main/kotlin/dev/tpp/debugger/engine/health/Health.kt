@@ -97,12 +97,13 @@ data class Health(
             when {
                 !status.sameContract -> "The contracts differ" to "The device was built with another contract, so some names may not work."
                 problem?.name == SILENCE -> "It went silent" to "${problem.says}."
-                problem?.way == Way.RECEIVED && problem.kind == EventKind.CALL -> "${problem.name} was refused" to "${problem.says}."
+                problem?.way == Way.RECEIVED && problem.kind == EventKind.CALL -> "${problem.name} was refused" to "The device says: ${problem.says.removePrefix("Refused: ")}."
                 problem != null -> "Something went wrong" to "${problem.name}: ${problem.says}."
                 counts.again >= MANY_REPEATS && counts.again * 10 > counts.received + counts.sent ->
                     "Many messages are sent again" to "${counts.again} packets went out more than once. The connection is weak."
                 counts.received + counts.sent == 0 -> "Connected" to "The session is open. Nothing was sent yet."
-                else -> "No problems found" to "Messages arrive and calls are answered."
+                counts.received == 0 -> "No problems found" to "Nothing arrived yet."
+                else -> "No problems found" to "Messages arrive, and nothing was refused in the last two minutes."
             }
 
         private fun bars(

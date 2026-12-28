@@ -1,5 +1,6 @@
 package dev.tpp.debugger.engine.session
 
+import dev.tpp.link.DownReason
 import dev.tpp.link.Link
 import dev.tpp.link.Transport
 import dev.tpp.link.core.LinkConfig
@@ -46,6 +47,9 @@ fun interface Connector {
         scope: CoroutineScope,
         watch: (Transport) -> Transport,
     ): Link
+
+    /** What [reason], with which the transport ended, means for a person. */
+    fun explain(reason: DownReason): ConnectProblem = ConnectProblem(reason.toString(), ProblemKind.OTHER)
 }
 
 /** What kind of help a failed connect needs. */

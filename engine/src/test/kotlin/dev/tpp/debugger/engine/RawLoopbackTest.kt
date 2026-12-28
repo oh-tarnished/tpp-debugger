@@ -5,6 +5,7 @@ import dev.tpp.debugger.engine.health.Health
 import dev.tpp.debugger.engine.log.EventKind
 import dev.tpp.debugger.engine.log.SILENCE
 import dev.tpp.debugger.engine.log.Tone
+import dev.tpp.debugger.engine.session.DebugSession
 import dev.tpp.debugger.engine.session.Outcome
 import dev.tpp.debugger.engine.session.Status
 import dev.tpp.debugger.engine.tests.BreakIt
@@ -12,6 +13,11 @@ import dev.tpp.debugger.engine.tests.TestRunner
 import dev.tpp.debugger.engine.tests.TestState
 import dev.tpp.debugger.engine.tests.Trouble
 import dev.tpp.debugger.engine.wire.Way
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -80,6 +86,28 @@ class RawLoopbackTest {
             assertEquals(150L, device.intervalMs)
             val health = Health.of(session.log.snapshot(), session.tracker.counts.value, session.status.value, session.elapsedMs())
             assertEquals("No problems found", health.title, health.why)
+        }
+
+    @Test
+    fun aStoppedTestSetsTheIntervalBack() = limitTestInterrupted { _, run -> run.cancel() }
+
+    @Test
+    fun aLostLinkDoesNotKeepTheIntervalOfTheTest() =
+        limitTestInterrupted { session, run ->
+            session.cut(500)
+            run.cancel()
+        }
+
+    private fun limitTestInterrupted(interrupt: suspend (DebugSession, Job) -> Unit) =
+        withDevice(RAW_THERMOMETER, ::rawDevice) { session, device ->
+            session.call(call, call.request.encode(mapOf("ms" to "150")))
+            coroutineScope {
+                val run = launch(Dispatchers.Default) { TestRunner(session).run() }
+                while (device.intervalMs != 1L) yield()
+                interrupt(session, run)
+                run.join()
+            }
+            assertEquals(150L, device.intervalMs)
         }
 
     @Test

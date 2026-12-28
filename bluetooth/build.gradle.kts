@@ -18,5 +18,6 @@ android {
 
 dependencies {
     api(project(":link"))
+    api(project(":engine"))
     implementation(libs.coroutines.android)
 }

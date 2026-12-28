@@ -47,6 +47,6 @@ class ProtoLoopbackTest {
             runner.run()
             val failed = runner.lines.value.filter { it.state != TestState.PASSED }
             assertEquals(listOf("ConfigureReporting refuses 0.09 s"), failed.map { it.title }, failed.toString())
-            assertEquals("Not refused. It answered: 0.1 s", failed.single().note)
+            assertTrue(failed.single().note.startsWith("Not refused. It answered: 0.1 s. Set back to "), failed.single().note)
         }
 }

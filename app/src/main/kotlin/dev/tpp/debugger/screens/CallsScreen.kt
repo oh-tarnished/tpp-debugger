@@ -70,6 +70,7 @@ fun CallsScreen(
                 block { NameChoices(calls.map(Entry::name), calls.indexOf(entry), { form.chosen = calls[it].id }) }
             }
             block { CallCard(entry, form, view, actions) }
+            if (view.contract.byTool.isNotEmpty()) block { Note("What changes the board is not a call here. Tools, Firmware update does it, and asks you first.") }
         }
         if (view.work.results.isNotEmpty()) {
             block { Heading("Answers") }

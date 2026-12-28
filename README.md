@@ -4,7 +4,7 @@
 
 <p align="center">An Android app that shows what a device says, message by message,<br>and tests the device against its own contract.</p>
 
-> **Status: draft, version 0.1.6.** It works in tests on a computer, against a real Link peer over UDP on the same
+> **Status: draft, version 0.1.7.** It works in tests on a computer, against a real Link peer over UDP on the same
 > machine. **The app has not yet been used on a phone with a device.** Its Bluetooth part is compiled and checked by
 > lint only.
 
@@ -36,7 +36,7 @@ The pictures come from the real screens, drawn by the tests with example data.
 | **Health** | See in one line whether the connection is fine, and what is wrong when it is not. |
 | **Traffic** | Read, search and filter every message. Pause the list, mark a moment, share a recording. |
 | **Calls** | Call the device with a form made from the contract. It warns before you send a value outside a rule. |
-| **Tools** | Run end-to-end tests made from the contract, make trouble on purpose, or protect the link with a key. |
+| **Tools** | Run end-to-end tests made from the contract, make trouble on purpose, update the firmware, or protect the link with a key. |
 | **Targets** | Find devices over Bluetooth, add network addresses, add your own contract, open old recordings. |
 
 The [guide](docs/guide.md) goes through every screen.
@@ -61,7 +61,8 @@ wrapper gets everything else.
 ./gradlew :engine:test :app:testDebugUnitTest :app:lintDebug
 ```
 
-157 tests pass. They run on the computer: no phone or emulator is needed. One of them starts the whole app, connects it to a
+179 tests pass. They run on the computer: no phone or emulator is needed. One more updates the C device of runtime-cpp; it
+is skipped unless `TPP_UPDATES_DEVICE` and `TPP_UPDATES_SIGN` name its programs. One test starts the whole app, connects it to a
 thermometer over UDP on the same machine, and runs the end-to-end tests of the contract.
 
 This draws every screen again: the whole screens into [`screenshots`](screenshots), light and dark, and the pictures of
@@ -81,6 +82,7 @@ this documentation into `docs/assets/screens`:
 | [`engine`](engine) | Contracts, packet reading, the event log, sessions, tests. Plain Kotlin, no Android. |
 | [`bluetooth`](bluetooth) | Finds devices and connects to them over Bluetooth LE. |
 | [`link`](link) | Compiles the Link runtime from `runtime/sources`. |
+| [`updates`](updates) | Compiles the host of firmware updates from `runtime/sources`, and a pretend board for the tests. |
 | [`runtime`](runtime) | A copy of [runtime-kotlin](https://github.com/the-protobuf-project/runtime-kotlin) at one fixed commit. Do not edit it. |
 | [`tools`](tools) | Scripts that refresh the runtime and the built-in contract. |
 | [`screenshots`](screenshots) | Every screen, drawn by the tests. |
@@ -92,6 +94,7 @@ this documentation into `docs/assets/screens`:
 | [Guide](docs/guide.md) | Use the app, screen by screen |
 | [Contracts](docs/contracts.md) | Teach the app your own service |
 | [Encryption](docs/encryption.md) | Protect a link with a key |
+| [Firmware update](docs/firmware.md) | Put a new version on a board |
 | [Recordings](docs/recordings.md) | Read a shared recording with another program |
 | [Architecture](docs/architecture.md) | Change the code |
 
@@ -103,7 +106,8 @@ this documentation into `docs/assets/screens`:
 | Bluetooth LE | Written and compiled, not tried on a phone |
 | Your own contract, from files | Works in tests. Android's file picker itself has not been tried on a phone |
 | Encryption | Works in tests on a computer. Not tried with the Keystore of a phone, and **nobody independent has reviewed the design** |
-| Firmware update, saving from the board | Not available yet |
+| Firmware update | Works in tests on a computer, power cuts included. **Never run on a real board.** Only for a link that carries the updates service alone |
+| Saving from the board | Not available yet |
 | USB, gRPC, MCP | Not available yet |
 | A timeline for each call | Planned |
 

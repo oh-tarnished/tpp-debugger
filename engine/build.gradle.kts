@@ -16,7 +16,9 @@ java {
 
 dependencies {
     api(project(":link"))
+    implementation(project(":updates"))
     implementation(libs.protobuf.java)
     implementation(libs.serialization.json)
     testImplementation(libs.kotlin.test)
+    testImplementation(testFixtures(project(":updates")))
 }

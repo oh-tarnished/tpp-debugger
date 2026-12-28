@@ -8,6 +8,7 @@ The forms, the tests and the decoded values all come from it.
 | Thermometer, 4-byte messages | `RawThermometer.kt`, written by hand | The ESP32-S3 thermometer example |
 | Thermometer, `thermo.proto` | `thermo.binpb` and `thermo.link.json` | The starter service of the Link repository |
 | BuildLight, `buildlight.proto` | `buildlight.binpb` and `buildlight.link.json` | The build light of the firmware repository |
+| Updates, `updates.proto` | `updates.binpb` and `updates.link.json` | [Firmware updates](firmware.md) of a board |
 
 You can add your own in the app, without building it again.
 
@@ -57,9 +58,9 @@ it takes that one from the file. The check finds mistakes; it does not prove who
 The files stay in the private folder of the app, at most 32 contracts. The end-to-end tests of an added contract ask
 first, because the app cannot know what its calls do.
 
-## Refresh the built-in contract
+## Refresh the built-in contracts
 
-[`tools/make-contracts.sh`](../tools/make-contracts.sh) writes the files of both services again. It needs
+[`tools/make-contracts.sh`](../tools/make-contracts.sh) writes the files of the three services again. It needs
 `protoc`, `kiln` and checkouts of the link and the firmware repository:
 
 ```sh

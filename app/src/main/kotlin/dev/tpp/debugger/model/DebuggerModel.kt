@@ -55,6 +55,9 @@ class DebuggerModel(
     /** The contract that the person is adding. */
     val draft: ContractDraft = ContractDraft(application, scope, contracts)
 
+    /** The firmware that the person wants to send; it stays when the connection changes. */
+    val release: ReleaseDraft = ReleaseDraft(application, scope)
+
     /** The keys that protect the links. */
     val keys: LinkKeys = LinkKeys(application, AndroidVault())
 

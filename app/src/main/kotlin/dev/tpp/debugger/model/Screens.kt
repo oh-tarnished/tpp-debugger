@@ -79,6 +79,9 @@ sealed interface Screen {
     /** The key that protects the link. */
     data object Encryption : Screen
 
+    /** The firmware of the board. */
+    data object Firmware : Screen
+
     /** What can be debugged. */
     data object Targets : Screen
 
@@ -101,7 +104,7 @@ sealed interface Screen {
                 Health -> Tab.HEALTH
                 Traffic, is Message -> Tab.TRAFFIC
                 Calls -> Tab.CALLS
-                Tools, Tests, Break, Encryption -> Tab.TOOLS
+                Tools, Tests, Break, Encryption, Firmware -> Tab.TOOLS
                 Targets, AddContract, Discover, Diagnose, Examples -> Tab.TARGETS
             }
 }

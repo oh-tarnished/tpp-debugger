@@ -132,6 +132,9 @@ when you stop. When it cannot, the test says so. For a contract that you added, 
 **Break it** gets in the way of the app's own packets: it can lose 10, 30 or 50 % of them, slow them down, cut the
 connection, send a wrong value, call something unknown, or send a packet twice.
 
+**Firmware update** sends a new version to the board, lets it run on trial, and keeps it or goes back.
+[Firmware update](firmware.md) has the steps. It has never run on a real board.
+
 **Encryption** keeps the key that this phone and the device share. [Encryption](encryption.md) shows how to give one, and
 what it does not promise.
 

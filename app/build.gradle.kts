@@ -12,8 +12,8 @@ android {
         applicationId = "dev.tpp.debugger"
         minSdk = 31
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.1.6"
+        versionCode = 8
+        versionName = "0.1.7"
     }
     buildFeatures.compose = true
     compileOptions {
@@ -42,6 +42,7 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.test)
     testImplementation(libs.kotlin.test)
+    testImplementation(testFixtures(project(":updates")))
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi.core)

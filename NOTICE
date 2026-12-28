@@ -8,4 +8,5 @@ This product includes work from others, under the Apache License 2.0:
   Project. The filled icon of Targets is changed: its chip has a solid body.
 - gradlew, gradlew.bat and gradle/wrapper: the Gradle wrapper.
 
-runtime/sources is a copy from runtime-kotlin, a repository of The Protobuf Project, under its own LICENSE file.
+runtime/sources is a copy from runtime-kotlin, a repository of The Protobuf Project, under its own LICENSE file. Its folders
+updates/generated and updates/schema come from link, another repository of the project.

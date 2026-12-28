@@ -45,9 +45,10 @@ class DebugSession(
     val faults: Faults = Faults(),
     private val key: LinkKey? = null,
 ) {
-    private val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[kotlinx.coroutines.Job]))
+    internal val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[kotlinx.coroutines.Job]))
     private val began = now()
-    private var link: Link? = null
+    internal var link: Link? = null
+        private set
 
     /** The number of the key that this session uses, or null when the link is not protected. */
     val keyId: Int? = key?.id

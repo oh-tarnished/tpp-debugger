@@ -19,7 +19,7 @@ private const val SET_BACK = " The old value is set again at once, also when you
 object TestPlan {
     /** Every test of [contract], in the order in which they run. */
     fun of(contract: Contract): List<TestCase> =
-        contract.topics.map(::arrives) + contract.calls.flatMap(::callTests) + unknown(contract) + listOfNotNull(reconnect(contract))
+        contract.topics.filter { it.id !in contract.byTool }.map(::arrives) + contract.calls.flatMap(::callTests) + unknown(contract) + listOfNotNull(reconnect(contract))
 
     private fun arrives(topic: Entry) =
         TestCase("${topic.name} arrives", "Waits up to 15 seconds, then reads it with the contract") { session ->

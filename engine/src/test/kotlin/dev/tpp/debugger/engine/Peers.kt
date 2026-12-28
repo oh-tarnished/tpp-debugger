@@ -127,7 +127,7 @@ suspend fun protoDevice(
 }
 
 /** Two free ports. They are below the range from which the system gives ports to other programs, so nobody takes them meanwhile. */
-private fun freePorts(): Pair<Int, Int> {
+fun freePorts(): Pair<Int, Int> {
     fun one(): Int = generateSequence { Random.nextInt(20_000, 45_000) }.first { port -> runCatching { DatagramSocket(port).close() }.isSuccess }
     return one() to one()
 }

@@ -26,7 +26,7 @@ private const val NAME_BYTES = 12
 private const val MOST = 32
 
 /** The contracts that are built into the app. */
-val BUILT_IN: List<Contract> by lazy { listOf(RAW_THERMOMETER, ProtoContract.starter(), ProtoContract.light()) }
+val BUILT_IN: List<Contract> by lazy { listOf(RAW_THERMOMETER, ProtoContract.starter(), ProtoContract.light(), ProtoContract.updates()) }
 
 /** The built-in contract that fits a device with the advertised [name] best; the starter service for a name that says nothing. */
 fun contractFor(name: String): Contract {

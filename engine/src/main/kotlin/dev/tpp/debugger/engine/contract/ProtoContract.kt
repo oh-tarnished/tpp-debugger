@@ -34,11 +34,15 @@ object ProtoContract {
         own: Boolean = false,
     ): Contract = read(descriptors, numbers, Ways(own = own))
 
-    /** How a contract is read: [first] shows the first service only, [starts] has values that a form starts with, by the path of the field. */
+    /**
+     * How a contract is read: [first] shows the first service only, [starts] has values that a form starts with, by the path of
+     * the field, and [byTool] names what only a tool of the app uses.
+     */
     private class Ways(
         val own: Boolean = false,
         val first: Boolean = false,
         val starts: Map<String, String> = emptyMap(),
+        val byTool: Set<String> = emptySet(),
     )
 
     private fun read(
@@ -75,6 +79,7 @@ object ProtoContract {
             entries = entriesOf(services, labels) { type -> ProtoShape(files.message(type), files, rules, ways.starts) },
             config = config(table),
             own = ways.own,
+            byTool = services.flatMap { it.items }.filter { it.name in ways.byTool }.mapTo(HashSet()) { it.id },
         )
     }
 
@@ -89,6 +94,14 @@ object ProtoContract {
 
     /** The build light of the firmware repository, buildlight.v1.BuildLight. The other service of the board is not shown. */
     fun light(): Contract = read(resource("buildlight.binpb"), resource("buildlight.link.json"), Ways(first = true, starts = mapOf("name" to "light")))
+
+    /** The firmware updates of the Link repository, tpp.updates.v1.Updates. What changes the board is left to the tool for it. */
+    fun updates(): Contract =
+        read(
+            resource("updates.binpb"),
+            resource("updates.link.json"),
+            Ways(starts = mapOf("attempt_id" to "0"), byTool = setOf("OfferUpdate", "UploadImage", "ApplyUpdate", "ConfirmUpdate", "RevertUpdate", "CancelUpdate", "PublishUpdateEvent", "PublishUpdateProgress")),
+        )
 
     private fun resource(name: String): ByteArray = checkNotNull(ProtoContract::class.java.getResourceAsStream("/contracts/$name")) { "no $name" }.use { it.readBytes() }
 

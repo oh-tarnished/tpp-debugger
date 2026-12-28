@@ -4,6 +4,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import dev.tpp.debugger.engine.firmware.speaksUpdates
 import dev.tpp.debugger.engine.tests.TestState
 import dev.tpp.debugger.model.Screen
 import dev.tpp.debugger.model.SessionView
@@ -30,7 +31,8 @@ fun ToolsScreen(
         block { Title("Tools") }
         item { Tool(0, "End-to-end tests", tests, AppIcons.Tests) { onOpen(Screen.Tests) } }
         item { Tool(1, "Break it", "Cut, lose, slow down, send wrong values", AppIcons.Break) { onOpen(Screen.Break) } }
-        item { Tool(2, "Firmware update", NOT_YET, AppIcons.Firmware) }
+        val firmware = if (speaksUpdates(view.contract)) "Send a signed image, install it, go back" else "Only for a target that speaks Updates"
+        item { Tool(2, "Firmware update", firmware, AppIcons.Firmware) { onOpen(Screen.Firmware) } }
         item { Tool(3, "Save from the board", NOT_YET, AppIcons.Save) }
         val key = view.keyId?.let { "This target has key $it" } ?: "This link is not protected"
         item { Tool(4, "Encryption", key, AppIcons.Lock) { onOpen(Screen.Encryption) } }

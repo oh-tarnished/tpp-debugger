@@ -82,6 +82,7 @@ fun SessionRoute(
         Screen.Tests -> TestsScreen(view, navigator::back, holder::toggleTests)
         Screen.Break -> BreakScreen(view, BreakActions(navigator::back, holder::lose, holder::slowDown, holder::cause))
         Screen.Encryption -> EncryptionRoute(model, holder)
+        Screen.Firmware -> FirmwareRoute(model, holder, view.isOpen)
         Screen.Diagnose ->
             DiagnoseScreen(
                 diagnosis = Diagnosis(view.name, model.finder.isOn, (view.status as? Status.Failed)?.problem?.status),

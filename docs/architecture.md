@@ -14,6 +14,7 @@ service needs no new screen and no new test code.
 | `log` | Turns packets into events, counts them, and writes recordings |
 | `session` | One connection: opens it, keeps it open, makes calls |
 | `tests` | Makes the end-to-end tests from a contract, runs them, sets values back |
+| `firmware` | Reads the two files of a release, sends them with the host of `updates`, and says what the board says |
 | `health` | Turns the log into one verdict |
 
 `WatchedTransport` sits between Link and the carrier. The app therefore sees the real packets, and nothing is added to
@@ -36,11 +37,12 @@ A carrier needs a `Transport` of Link and a connector, as `UdpConnector` in the 
 
 ## The copied runtime
 
-`runtime/sources` is copied from runtime-kotlin, at the commit in [`runtime/COMMIT`](../runtime/COMMIT). Change the code
-there, never here, and then copy it again:
+`runtime/sources` is copied from runtime-kotlin, at the commit in [`runtime/COMMIT`](../runtime/COMMIT). The generated code
+of the updates service comes from the link repository, at the commit in [`runtime/LINK_COMMIT`](../runtime/LINK_COMMIT).
+Change the code there, never here, and then copy it again:
 
 ```sh
-tools/sync-runtime.sh PATH_TO_RUNTIME_KOTLIN COMMIT
+tools/sync-runtime.sh PATH_TO_RUNTIME_KOTLIN COMMIT PATH_TO_LINK LINK_COMMIT
 ```
 
 ## Tests
@@ -51,9 +53,11 @@ tools/sync-runtime.sh PATH_TO_RUNTIME_KOTLIN COMMIT
 | `ScreensTest`, `MainBarTest` | What the screens and the bar do when a person uses them |
 | `ScreenshotTest` and the other `ShotsTest`s | Draw every screen, light and dark, and the pictures of these pages. Look at the pictures: they compare nothing by themselves |
 | `LinkKeysTest` | How keys are kept, with a keystore in memory |
+| `FirmwareLoopbackTest`, `FirmwareAppTest` | Updates of a pretend board over UDP, with power cuts: the scripted device of runtime-kotlin |
+| `CDeviceTest` | The same with `updates_device` of runtime-cpp, killed on the way. Skipped unless its programs are named |
 | `AppTest`, `ProtectedAppTest` | The whole app against a thermometer over UDP on the same computer, without and with a key |
 
-No test covers Bluetooth.
+No test covers Bluetooth or a real board.
 
 ## Diagrams
 

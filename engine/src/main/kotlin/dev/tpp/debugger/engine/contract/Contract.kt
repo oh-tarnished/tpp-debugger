@@ -54,6 +54,7 @@ class Entry(
  * @property entries its topics, calls and streams
  * @property config the settings of a link that speaks it
  * @property own whether a person added it to the app
+ * @property byTool the numbers of the entries that only a tool of the app uses, so that nobody calls them by accident
  */
 class Contract(
     val id: String,
@@ -63,12 +64,13 @@ class Contract(
     val entries: List<Entry>,
     val config: LinkConfig,
     val own: Boolean = false,
+    val byTool: Set<Int> = emptySet(),
 ) {
     /** What the device publishes. */
     val topics: List<Entry> = entries.filter { it.kind == EntryKind.TOPIC && it.fromDevice }
 
     /** What the app can call. */
-    val calls: List<Entry> = entries.filter { !it.fromDevice && it.kind in CALLABLE }
+    val calls: List<Entry> = entries.filter { !it.fromDevice && it.kind in CALLABLE && it.id !in byTool }
 
     /** The entry with the number [id], or null. */
     fun entry(id: Int): Entry? = entries.firstOrNull { it.id == id }

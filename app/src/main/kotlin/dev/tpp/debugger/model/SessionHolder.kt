@@ -2,6 +2,7 @@ package dev.tpp.debugger.model
 
 import dev.tpp.debugger.engine.contract.BadValue
 import dev.tpp.debugger.engine.contract.Entry
+import dev.tpp.debugger.engine.firmware.Firmware
 import dev.tpp.debugger.engine.health.Health
 import dev.tpp.debugger.engine.log.LogEvent
 import dev.tpp.debugger.engine.session.DebugSession
@@ -46,6 +47,9 @@ class SessionHolder(
     private var testJob: Job? = null
     private val moves = Channel<Pair<Entry, ByteArray>>(Channel.CONFLATED)
     private val followJob: Job = scope.launch { followMoves() }
+
+    /** The firmware of the board. */
+    val firmware: Firmware = Firmware(session)
 
     /** What the traffic list is showing. */
     val traffic: TrafficState = TrafficState()

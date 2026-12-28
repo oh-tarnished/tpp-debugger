@@ -4,7 +4,7 @@
 
 <p align="center">An Android app that shows what a device says, message by message,<br>and tests the device against its own contract.</p>
 
-> **Status: draft, version 0.1.3.** It works in tests on a computer, against a real Link peer over UDP on the same
+> **Status: draft, version 0.1.4.** It works in tests on a computer, against a real Link peer over UDP on the same
 > machine. **The app has not yet been used on a phone with a device.** Its Bluetooth part is compiled and checked by
 > lint only.
 
@@ -61,7 +61,7 @@ wrapper gets everything else.
 ./gradlew :engine:test :app:testDebugUnitTest :app:lintDebug
 ```
 
-101 tests pass. They run on the computer: no phone or emulator is needed. One of them starts the whole app, connects it to a
+110 tests pass. They run on the computer: no phone or emulator is needed. One of them starts the whole app, connects it to a
 thermometer over UDP on the same machine, and runs the end-to-end tests of the contract.
 
 This draws every screen again: the whole screens into [`screenshots`](screenshots), light and dark, and the pictures of

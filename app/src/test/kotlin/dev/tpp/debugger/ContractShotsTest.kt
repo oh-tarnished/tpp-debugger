@@ -1,5 +1,6 @@
 package dev.tpp.debugger
 
+import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.model.ChosenFile
 import dev.tpp.debugger.model.ContractPart
 import dev.tpp.debugger.model.DraftView
@@ -41,8 +42,8 @@ class ContractShotsTest(
         shot("targets", Tab.TARGETS) {
             val rows =
                 listOf(
-                    TargetRow("tpp-thermometer", "Bluetooth, 4-byte example", false, "Connected", true, true, {}),
-                    TargetRow("192.168.1.20:4000", "UDP, thermo.proto", true, "Saved", null, false, {}, {}),
+                    TargetRow("tpp-thermometer", "Bluetooth, 4-byte example", Carrier.BLUETOOTH, "Connected", true, true, {}),
+                    TargetRow("192.168.1.20:4000", "UDP, thermo.proto", Carrier.UDP, "Saved", null, false, {}, {}),
                 )
             TargetsScreen(rows, emptyList(), TargetsActions(), listOf(ContractRow(Fixtures.twoServices(), null) {}))
         }

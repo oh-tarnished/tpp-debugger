@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "protobuf-debugger"
-include(":link", ":updates", ":engine", ":bluetooth", ":app")
+include(":link", ":updates", ":engine", ":bluetooth", ":usb", ":app")

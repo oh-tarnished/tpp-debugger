@@ -45,7 +45,7 @@ fun TargetsRoute(
             TargetRow(
                 name = address.address,
                 info = if (contract != null) "UDP, ${shortName(contract)}" else if (known.ready) "UDP, its contract is gone. Tap to choose one" else "UDP",
-                network = true,
+                carrier = Carrier.UDP,
                 state = "Saved",
                 good = null,
                 current = false,
@@ -114,7 +114,7 @@ private fun sessionRow(
     return TargetRow(
         name = target.name,
         info = "${target.carrier.word}, ${shortName(holder.session.contract)}",
-        network = target.carrier == Carrier.UDP,
+        carrier = target.carrier,
         state = state,
         good = good,
         current = current,

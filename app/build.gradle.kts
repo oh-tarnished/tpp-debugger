@@ -12,8 +12,8 @@ android {
         applicationId = "dev.tpp.debugger"
         minSdk = 31
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.1.7"
+        versionCode = 9
+        versionName = "0.1.8"
     }
     buildFeatures.compose = true
     compileOptions {
@@ -31,6 +31,7 @@ android {
 dependencies {
     implementation(project(":engine"))
     implementation(project(":bluetooth"))
+    implementation(project(":usb"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.compose.ui)

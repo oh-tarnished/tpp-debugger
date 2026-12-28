@@ -16,6 +16,9 @@ enum class Carrier(
 
     /** Datagrams over a network. */
     UDP("UDP"),
+
+    /** A serial line over a USB cable. */
+    USB("USB"),
 }
 
 /**
@@ -65,6 +68,9 @@ enum class ProblemKind {
 
     /** The address cannot be used. */
     ADDRESS,
+
+    /** The cable was pulled, or the board restarted its USB. */
+    CABLE,
 
     /** The key for the target cannot be used. */
     KEY,

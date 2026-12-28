@@ -73,7 +73,7 @@ object Fixtures {
         return (readings + calls).sortedBy { it.atMs }
     }
 
-    /** A session over Bluetooth. */
+    /** A session, over Bluetooth if nothing else is said. */
     fun view(
         contract: Contract = RAW_THERMOMETER,
         status: Status = Status.Open(20_000, sameContract = true),
@@ -83,11 +83,12 @@ object Fixtures {
         work: Work = Work(),
         name: String = "tpp-thermometer",
         keyId: Int? = null,
+        carrier: String = "Bluetooth",
     ): SessionView {
         val counts = if (events.isEmpty()) Counts() else Counts(received = 742, sent = 24, again = 3, dropped = 1, refused = if (bad) 1 else 0, sessions = 2)
         return SessionView(
             name = name,
-            carrier = "Bluetooth",
+            carrier = carrier,
             contract = contract,
             status = status,
             health = Health.of(events, counts, status, NOW),

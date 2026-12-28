@@ -42,7 +42,8 @@ interface WireWatcher {
 
 /**
  * A transport of Link that shows every unit to [watcher] and lets [faults] get in the way. Link and the device cannot
- * tell it from the transport inside it, so it works with Bluetooth, UDP and any other one. [explain] puts the reason of
+ * tell it from the transport inside it, so it works with Bluetooth, UDP and any other one. A stream of bytes is cut into
+ * its frames first, and the watcher sees what is in them. [explain] puts the reason of
  * an end into words. [insideOf] gives what a sealed packet holds that is about to be sent.
  */
 class WatchedTransport(
@@ -66,6 +67,7 @@ class WatchedTransport(
     }
 
     override val facts: TransportFacts = inner.facts
+    private val pieces = if (inner.facts.boundaries) null else StreamPieces()
 
     override val events: Flow<TransportEvent> =
         flow {
@@ -81,12 +83,14 @@ class WatchedTransport(
                 val event = (input as? Input.Passed)?.event
                 when (event) {
                     is TransportEvent.Up -> {
+                        pieces?.reset()
                         unitSize = event.unitSize
                         connected = true
                     }
                     is TransportEvent.UnitSize -> unitSize = event.size
                     is TransportEvent.Down -> connected = false
-                    is TransportEvent.Received -> receive(event, told)?.let { emit(it) }
+                    is TransportEvent.Received ->
+                        if (pieces == null) receive(event, told)?.let { emit(it) } else pieces.take(event.bytes).forEach { piece -> receive(TransportEvent.Received(piece), told)?.let { emit(it) } }
                     null -> Unit
                 }
                 val now = connected && !faults.cut
@@ -110,20 +114,23 @@ class WatchedTransport(
         if (!told) return null
         if (faults.delayMs > 0) delay(faults.delayMs)
         val lost = faults.loses()
-        watcher.unit(Way.RECEIVED, event.bytes, lost)
+        packetIn(event.bytes)?.let { watcher.unit(Way.RECEIVED, it, lost) }
         return event.takeUnless { lost }
     }
 
+    private fun packetIn(unit: ByteArray): ByteArray? = if (pieces == null) unit else unframed(unit)
+
     override suspend fun send(unit: ByteArray) {
-        val inside = insideOf(unit)
+        val packet = packetIn(unit) ?: return inner.send(unit)
+        val inside = insideOf(packet)
         if (faults.cut) return
         if (faults.delayMs > 0) delay(faults.delayMs)
         val lost = faults.loses()
-        watcher.unit(Way.SENT, unit, lost, inside)
+        watcher.unit(Way.SENT, packet, lost, inside)
         if (lost) return
         inner.send(unit)
-        if (carriesMessage(inside ?: unit) && faults.takeTwice()) {
-            watcher.unit(Way.SENT, unit, false, inside)
+        if (carriesMessage(inside ?: packet) && faults.takeTwice()) {
+            watcher.unit(Way.SENT, packet, false, inside)
             inner.send(unit)
         }
     }

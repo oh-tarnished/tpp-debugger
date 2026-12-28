@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import dev.tpp.debugger.bluetooth.BluetoothConnector
 import dev.tpp.debugger.engine.contract.Contract
+import dev.tpp.debugger.engine.serial.SerialConnector
 import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.engine.session.ConnectProblem
 import dev.tpp.debugger.engine.session.Connector
@@ -12,6 +13,7 @@ import dev.tpp.debugger.engine.session.DebugSession
 import dev.tpp.debugger.engine.session.ProblemKind
 import dev.tpp.debugger.engine.session.Target
 import dev.tpp.debugger.engine.session.UdpConnector
+import dev.tpp.debugger.usb.UsbBoards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,6 +39,7 @@ class DebuggerModel(
 ) : AndroidViewModel(application) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val bluetooth = BluetoothConnector(application)
+    private val cable = SerialConnector { usb.open(it) }
     private val sessionsNow = MutableStateFlow<List<SessionHolder>>(emptyList())
     private val currentNow = MutableStateFlow<SessionHolder?>(null)
 
@@ -45,6 +48,9 @@ class DebuggerModel(
 
     /** Looks for Bluetooth devices. */
     val finder: Finder = Finder(application, scope)
+
+    /** The boards on the USB cable. */
+    val usb: UsbBoards = UsbBoards(application)
 
     /** The added addresses. */
     val addresses: Addresses = Addresses(application)
@@ -81,7 +87,7 @@ class DebuggerModel(
         finder.stop()
         val kept = keys.of(target)
         val key = if (kept == null) null else keys.open(target)
-        val connector = if (kept != null && key == null) NoKey else if (target.carrier == Carrier.BLUETOOTH) bluetooth else UdpConnector
+        val connector = if (kept != null && key == null) NoKey else connectorOf(target.carrier)
         val session = DebugSession(target, contract, connector, scope, SystemClock::elapsedRealtime, key = key)
         val holder = SessionHolder(session, scope, kept)
         val old = sessionsNow.value.filter { it.session.target.id == target.id }
@@ -93,6 +99,13 @@ class DebuggerModel(
             session.start()
         }
     }
+
+    private fun connectorOf(carrier: Carrier): Connector =
+        when (carrier) {
+            Carrier.BLUETOOTH -> bluetooth
+            Carrier.UDP -> UdpConnector
+            Carrier.USB -> cable
+        }
 
     /** Connects again to the target of [holder]. */
     fun connectAgain(holder: SessionHolder): Unit = connect(holder.session.target, holder.session.contract)

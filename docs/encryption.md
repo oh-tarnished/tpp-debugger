@@ -56,6 +56,7 @@ example after a reset of the phone's credentials. Give the key again then, or de
 - The app encrypts it with a key that the Android Keystore makes and does not give out, and keeps the result in its private
   folder. Android's backup does not include it.
 - It is bound to the target. A Bluetooth device that changes its address is another target and needs the key again.
+  On a [USB cable](usb.md), all boards of one kind are one target.
 - The app never shows it again, and never writes it into a log, a recording or the clipboard. Android keeps the
   Encryption screen out of screenshots and screen sharing.
 - While a session runs, the key is in the memory of the app. It is overwritten at the end, as well as a managed runtime

@@ -18,6 +18,7 @@ The yellow bar at the bottom opens the five places. It always stays in place. Ho
 1. Open **Targets**, then **Discover**. Allow Bluetooth when the app asks.
 2. Choose the device. For a device in your network, use **Add address** and write it as `192.168.1.20:4000`. Fill in
    **Port of this phone** only when the device sends to a fixed port.
+   For a board on a USB cable, see [USB cable](usb.md).
 3. Under **What does it speak?** choose the contract, then **Start debugging**.
 
 The Bluetooth list shows devices that advertise the Link service, and devices named `tpp-thermometer`.
@@ -61,6 +62,7 @@ The yellow card gives the verdict for the last two minutes. **Show me where** op
 | Many messages are sent again | The connection is weak. |
 | The contracts differ | The device was built with another contract. Some names may not work. |
 | Nobody answers | Check that the device is on and the address is right. The app keeps trying. |
+| The board is gone | The USB cable was pulled, or the board restarted. **Connect again**. |
 | The link cannot be protected | The two sides do not have the same key. See [Encryption](encryption.md). |
 | The device has forgotten this phone | The phone has an old pairing key. See below. |
 

@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.tpp.debugger.engine.contract.Contract
+import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.model.BUILT_IN
 import dev.tpp.debugger.model.Recording
 import dev.tpp.debugger.ui.AppIcons
@@ -30,8 +31,8 @@ class TargetRow(
     val name: String,
     /** What carries it, and what it speaks. */
     val info: String,
-    /** Whether it is a network address. */
-    val network: Boolean,
+    /** What carries the messages. */
+    val carrier: Carrier,
     /** Its state in one word. */
     val state: String,
     /** Whether that state is good, bad, or neither. */
@@ -106,9 +107,8 @@ fun TargetsScreen(
         }
         block { BigButton("Open a built-in example", actions.examples, Modifier.fillMaxWidth(), quiet = true) }
         block { Heading("Other kinds of targets") }
-        item { GroupRow(0, 3, "Boards on USB", NOT_YET, leading = { IconTile(AppIcons.Usb) }) }
-        item { GroupRow(1, 3, "Services over gRPC", NOT_YET, leading = { IconTile(AppIcons.Address) }) }
-        item { GroupRow(2, 3, "Tools of an agent, MCP", NOT_YET, leading = { IconTile(AppIcons.Agent) }) }
+        item { GroupRow(0, 2, "Services over gRPC", NOT_YET, leading = { IconTile(AppIcons.Address) }) }
+        item { GroupRow(1, 2, "Tools of an agent, MCP", NOT_YET, leading = { IconTile(AppIcons.Agent) }) }
     }
 }
 
@@ -151,7 +151,7 @@ private fun OneTarget(
         selected = row.current,
         least = 84.dp,
         onClick = row.open,
-        leading = { IconTile(if (row.network) AppIcons.Network else AppIcons.Bluetooth, row.current) },
+        leading = { IconTile(iconOf(row.carrier), row.current) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Pill(row.state, row.good)

@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -68,7 +69,7 @@ internal fun SearchCard(
             }
             Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(4.dp)) {
                 Text(if (count == 0) "Nothing found yet" else "$count found", style = MaterialTheme.typography.headlineSmallEmphasized)
-                Text(if (found.stop == null) "Looking for Bluetooth devices nearby" else "Bluetooth devices and addresses you added", style = MaterialTheme.typography.bodyMedium)
+                Text(if (found.stop == null) "Looking for Bluetooth devices nearby" else "Bluetooth devices, boards on USB and your addresses", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -87,6 +88,7 @@ internal fun StartCard(
     val why =
         when {
             target.carrier == Carrier.UDP -> "You added this address."
+            target.carrier == Carrier.USB -> "It is on the cable. It does not say which contract it uses, so choose one."
             target.name == RAW_THERMOMETER_NAME -> "It has the name of the Thermometer example."
             target.name == LIGHT_NAME -> "It has the name of the build light."
             else -> "It speaks Link, but it does not say which contract it uses. Choose one."
@@ -103,6 +105,14 @@ internal fun StartCard(
         BigButton("Start debugging", { onStart(target, contract) }, Modifier.fillMaxWidth().heightIn(min = 60.dp))
     }
 }
+
+/** The icon of what carries the messages. */
+internal fun iconOf(carrier: Carrier): ImageVector =
+    when (carrier) {
+        Carrier.BLUETOOTH -> AppIcons.Bluetooth
+        Carrier.UDP -> AppIcons.Network
+        Carrier.USB -> AppIcons.Usb
+    }
 
 /** The contract in a few words: its file, whether a person added it, or that it has no file. */
 internal fun shortName(contract: Contract): String =

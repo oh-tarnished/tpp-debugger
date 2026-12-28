@@ -87,10 +87,10 @@ class DebugSession(
         }
     }
 
-    // An old key does not mend by itself, so the session says so instead of trying forever.
+    // An old key or a pulled cable does not mend by itself, so the session says so instead of trying forever.
     private fun explain(reason: DownReason): String {
         val problem = connector.explain(reason)
-        if (problem.kind == ProblemKind.OLD_PAIRING) keeper.end(Status.Failed(problem))
+        if (problem.kind == ProblemKind.OLD_PAIRING || problem.kind == ProblemKind.CABLE) keeper.end(Status.Failed(problem))
         return problem.message.orEmpty()
     }
 

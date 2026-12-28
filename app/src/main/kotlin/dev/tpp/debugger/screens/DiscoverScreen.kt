@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.tpp.debugger.engine.contract.Contract
-import dev.tpp.debugger.engine.session.Carrier
 import dev.tpp.debugger.engine.session.Target
 import dev.tpp.debugger.model.Address
 import dev.tpp.debugger.model.BUILT_IN
@@ -34,6 +33,7 @@ import dev.tpp.debugger.ui.Note
 import dev.tpp.debugger.ui.Page
 import dev.tpp.debugger.ui.Title
 import dev.tpp.debugger.ui.block
+import dev.tpp.debugger.usb.UsbBoard
 
 /** Where the Discover screen looks. */
 enum class Place(
@@ -52,6 +52,9 @@ enum class Place(
     /** Added addresses. */
     NETWORK("Network"),
 }
+
+/** What a person must know before they use a cable. */
+const val NEVER_ON_A_CABLE: String = "Plug the board into the phone. This was tested with a pretend cable on a computer, and not yet on a phone."
 
 /** What a person can do on the Discover screen. */
 class DiscoverActions(
@@ -75,6 +78,7 @@ private class Candidate(
 private fun candidates(
     found: Found,
     addresses: List<Address>,
+    boards: List<UsbBoard>,
     contracts: List<Contract>,
     place: Place,
 ): List<Candidate> {
@@ -86,10 +90,11 @@ private fun candidates(
         addresses.map { address ->
             Candidate(address.target(), "UDP, an address you added", contracts.firstOrNull { it.id == address.contractId } ?: contractFor(""))
         }
+    val cable = boards.filter { it.usable }.map { Candidate(it.target, "USB cable", contractFor(it.target.name)) }
     return when (place) {
-        Place.ALL -> radio + network
+        Place.ALL -> cable + radio + network
         Place.BLUETOOTH -> radio
-        Place.USB -> emptyList()
+        Place.USB -> cable
         Place.NETWORK -> network
     }
 }
@@ -101,17 +106,20 @@ fun DiscoverScreen(
     addresses: List<Address>,
     actions: DiscoverActions,
     contracts: List<Contract> = BUILT_IN,
+    boards: List<UsbBoard> = emptyList(),
     start: String? = null,
 ) {
     var place by rememberSaveable { mutableStateOf(Place.ALL) }
     var chosen by rememberSaveable { mutableStateOf(start) }
-    val rows = candidates(found, addresses, contracts, place)
+    val rows = candidates(found, addresses, boards, contracts, place)
     val pick = rows.firstOrNull { it.target.id == chosen }
     Page {
         block { Title("Discover") }
         block { SearchCard(found, rows.size) }
         block { Choices(Place.entries.map(Place::label), place.ordinal, { place = Place.entries[it] }) }
-        if (place == Place.USB) block { Note("USB: not available yet.") }
+        if (place == Place.USB) block { Note(NEVER_ON_A_CABLE) }
+        val strange = boards.filter { !it.usable }
+        if (strange.isNotEmpty() && place in setOf(Place.ALL, Place.USB)) block { Note("On the cable, but the app has no driver for it: ${strange.joinToString { it.target.name }}.") }
         val stop = found.stop
         if (stop != null && place in setOf(Place.ALL, Place.BLUETOOTH)) block { StopCard(stop) { actions.fix(stop) } }
         rows.forEachIndexed { at, row ->
@@ -124,7 +132,7 @@ fun DiscoverScreen(
                     mono = true,
                     selected = row === pick,
                     onClick = { chosen = row.target.id },
-                    leading = { IconTile(if (row.target.carrier == Carrier.UDP) AppIcons.Network else AppIcons.Bluetooth, row === pick) },
+                    leading = { IconTile(iconOf(row.target.carrier), row === pick) },
                     trailing = if (row === pick) ({ Icon(AppIcons.Check, "Chosen") }) else null,
                 )
             }

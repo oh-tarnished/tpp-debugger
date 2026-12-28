@@ -33,6 +33,7 @@ import dev.tpp.debugger.screens.TestsScreen
 import dev.tpp.debugger.screens.ToolsScreen
 import dev.tpp.debugger.screens.TrafficActions
 import dev.tpp.debugger.screens.TrafficScreen
+import dev.tpp.debugger.usb.UsbBoard
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
@@ -61,6 +62,15 @@ class ScreenshotTest(
         shot("discover-permission", Tab.TARGETS) { DiscoverScreen(Found(ScanStop.PERMISSION), emptyList(), DiscoverActions()) }
 
     @Test
+    @Config(qualifiers = "w412dp-h1240dp-xhdpi")
+    fun discoverOnACable() =
+        shot("discover-usb", Tab.TARGETS) {
+            val board = UsbBoard(Target("usb:303a:1001", "USB JTAG/serial debug unit", Carrier.USB), true)
+            val strange = UsbBoard(Target("usb:10c4:ea60", "CP2102 USB to UART", Carrier.USB), false)
+            DiscoverScreen(Found(null), emptyList(), DiscoverActions(), boards = listOf(board, strange), start = board.target.id)
+        }
+
+    @Test
     fun nothing() = shot("nothing", Tab.HEALTH) { NothingYet {} }
 
     @Test
@@ -81,6 +91,14 @@ class ScreenshotTest(
         shot("health-old-pairing", Tab.HEALTH) {
             val problem = ConnectProblem("The phone still has an old key (status 133).", ProblemKind.OLD_PAIRING, 133)
             HealthScreen(Fixtures.view(status = Status.Failed(problem), events = emptyList()), HealthActions())
+        }
+
+    @Test
+    fun healthWithoutTheCable() =
+        shot("health-cable", Tab.HEALTH) {
+            val problem = ConnectProblem("The cable was pulled, or the board restarted. Connect again.", ProblemKind.CABLE)
+            val view = Fixtures.view(status = Status.Failed(problem), events = emptyList(), name = "USB JTAG/serial debug unit", carrier = "USB")
+            HealthScreen(view, HealthActions())
         }
 
     @Test

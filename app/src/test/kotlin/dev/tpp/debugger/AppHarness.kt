@@ -52,8 +52,11 @@ abstract class AppHarness {
         phone: Int,
         board: Int,
         config: LinkConfig = RAW_THERMOMETER.config,
-    ) = runBlocking {
-        val link: Link = Udp.connect("127.0.0.1:$phone", config, scope, UdpOptions(local = InetSocketAddress("127.0.0.1", board)))
+    ) = serve { Udp.connect("127.0.0.1:$phone", config, it, UdpOptions(local = InetSocketAddress("127.0.0.1", board))) }
+
+    /** Serves the thermometer on the link that [connect] makes, until the test ends. */
+    protected fun serve(connect: suspend (CoroutineScope) -> Link) = runBlocking {
+        val link = connect(scope)
         val topic = RAW_THERMOMETER.topics.single()
         val call = RAW_THERMOMETER.calls.single()
         link.serve(call.channel, call.id) { request ->

@@ -70,6 +70,8 @@ data class Health(
                 is Status.Failed ->
                     if (status.problem.kind == ProblemKind.OLD_PAIRING) {
                         "The device has forgotten this phone" to "The phone still has an old key for it."
+                    } else if (status.problem.kind == ProblemKind.CABLE) {
+                        "The board is gone" to status.problem.message.orEmpty()
                     } else {
                         "It did not connect" to status.problem.message.orEmpty()
                     }

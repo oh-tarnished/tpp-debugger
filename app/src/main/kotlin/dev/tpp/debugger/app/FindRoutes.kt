@@ -27,6 +27,7 @@ fun DiscoverRoute(
     val found by model.finder.found.collectAsStateWithLifecycle()
     val addresses by model.addresses.all.collectAsStateWithLifecycle()
     val known by model.contracts.known.collectAsStateWithLifecycle()
+    val boards by model.usb.boards.collectAsStateWithLifecycle(emptyList())
     LifecycleStartEffect(model) {
         model.finder.start(context.allows(BLUETOOTH_PERMISSIONS))
         onStopOrDispose { model.finder.stop() }
@@ -35,6 +36,7 @@ fun DiscoverRoute(
         found = found,
         addresses = addresses,
         contracts = known.all,
+        boards = boards,
         actions =
             DiscoverActions(
                 connect = { target, contract ->
@@ -71,7 +73,12 @@ fun connectTo(
     target: Target,
     contract: Contract,
 ) {
-    val needed = if (target.carrier == Carrier.UDP) NETWORK_PERMISSIONS else BLUETOOTH_PERMISSIONS
+    val needed =
+        when (target.carrier) {
+            Carrier.UDP -> NETWORK_PERMISSIONS
+            Carrier.BLUETOOTH -> BLUETOOTH_PERMISSIONS
+            Carrier.USB -> emptyList() // Android asks for each board when it is opened
+        }
     asker.ask(needed) { allowed ->
         if (allowed) {
             model.connect(target, contract)

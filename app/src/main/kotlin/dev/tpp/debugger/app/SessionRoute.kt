@@ -75,7 +75,7 @@ fun SessionRoute(
                 ),
             )
         is Screen.Message -> MessageRoute(holder, view, screen.id, navigator::back)
-        Screen.Calls -> CallsScreen(view, holder.form, CallActions(targets, holder::call))
+        Screen.Calls -> CallsScreen(view, holder.form, CallActions(targets, holder::call, holder::follow))
         Screen.Tools -> ToolsScreen(view, targets, navigator::open)
         Screen.Tests -> TestsScreen(view, navigator::back, holder::toggleTests)
         Screen.Break -> BreakScreen(view, BreakActions(navigator::back, holder::lose, holder::slowDown, holder::cause))

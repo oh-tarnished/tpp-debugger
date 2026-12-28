@@ -1,5 +1,6 @@
 package dev.tpp.debugger
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import dev.tpp.debugger.engine.contract.ProtoContract
@@ -22,10 +24,12 @@ import dev.tpp.debugger.model.Navigator
 import dev.tpp.debugger.model.Screen
 import dev.tpp.debugger.model.TrafficState
 import dev.tpp.debugger.model.addressProblem
+import dev.tpp.debugger.model.contractFor
 import dev.tpp.debugger.screens.CallActions
 import dev.tpp.debugger.screens.CallsScreen
 import dev.tpp.debugger.screens.MessageScreen
 import dev.tpp.debugger.screens.ToolsScreen
+import dev.tpp.debugger.screens.nameOfHue
 import dev.tpp.debugger.screens.TrafficActions
 import dev.tpp.debugger.screens.TrafficScreen
 import dev.tpp.debugger.theme.DebuggerTheme
@@ -61,6 +65,45 @@ class ScreensTest {
         assertEquals(mapOf("ms" to "0"), sent)
         rule.onNode(hasSetTextAction()).performTextReplacement("abc")
         rule.onNodeWithText("Send anyway").assertIsNotEnabled()
+    }
+
+    @Test
+    fun aColorIsChosenByItsNameOrWithASliderAndFollowsTheFinger() {
+        val light = ProtoContract.light()
+        val form = FormState(light)
+        form.chosen = light.calls.first { it.name == "ShowColor" }.id
+        val followed = mutableListOf<Map<String, String>>()
+        rule.setContent { DebuggerTheme { CallsScreen(Fixtures.view(light), form, CallActions(follow = { followed += form.valuesOf(it) })) } }
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Blue"))
+        rule.onNodeWithText("Blue").performClick()
+        val blue = mapOf("name" to "light", "color.hue_degrees" to "240", "color.saturation_percent" to "100", "color.brightness_percent" to "50")
+        assertEquals(blue, followed.single())
+        rule.onNodeWithContentDescription("Hue").performSemanticsAction(SemanticsActions.SetProgress) { move -> check(move(120f)) }
+        assertEquals(blue + ("color.hue_degrees" to "120"), followed.last())
+        rule.onNodeWithText("White").performClick()
+        assertEquals("0", followed.last()["color.saturation_percent"])
+        rule.onNodeWithText("Numbers").performClick()
+        rule.onNodeWithContentDescription("hue_degrees").assertExists()
+    }
+
+    @Test
+    fun aColorIsNotSentWhileTheSessionIsClosed() {
+        val light = ProtoContract.light()
+        val form = FormState(light)
+        form.chosen = light.calls.first { it.name == "ShowColor" }.id
+        var followed = 0
+        val view = Fixtures.view(light, Status.Connecting(0, true))
+        rule.setContent { DebuggerTheme { CallsScreen(view, form, CallActions(follow = { followed++ })) } }
+        rule.onNodeWithContentDescription("Hue").performSemanticsAction(SemanticsActions.SetProgress) { move -> check(move(120f)) }
+        assertEquals(0, followed)
+    }
+
+    @Test
+    fun theNameOfADeviceChoosesItsContract() {
+        assertEquals("buildlight.v1.BuildLight", contractFor("Build light").id)
+        assertEquals(RAW_THERMOMETER, contractFor("tpp-thermometer"))
+        assertEquals("acme.thermo.v1.Thermometer", contractFor("something else").id)
+        assertEquals(listOf("Red", "Green", "Blue", "Red"), listOf(0, 120, 240, 359).map(::nameOfHue))
     }
 
     @Test

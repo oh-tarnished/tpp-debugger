@@ -162,6 +162,17 @@ class ScreenshotTest(
         }
 
     @Test
+    @Config(qualifiers = "w412dp-h1100dp-xhdpi")
+    fun callsWithAColor() =
+        shot("calls-color", Tab.CALLS) {
+            val view = Fixtures.view(contract = ProtoContract.light(), events = emptyList(), name = "Build light")
+            val form = FormState(view.contract)
+            form.chosen = view.contract.calls.first { it.name == "ShowColor" }.id
+            form.type(form.entry!!, "color.hue_degrees", "210")
+            CallsScreen(view, form, CallActions())
+        }
+
+    @Test
     fun callsOutsideTheRule() =
         shot("calls-outside", Tab.CALLS) {
             val view = Fixtures.view(contract = ProtoContract.starter())

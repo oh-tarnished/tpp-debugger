@@ -87,6 +87,7 @@ private val UNITS =
         "millis" to "ms",
         "seconds" to "s",
         "percent" to "%",
+        "degrees" to "°",
         "volts" to "V",
         "amps" to "A",
         "watts" to "W",

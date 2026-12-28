@@ -12,6 +12,7 @@ import dev.tpp.link.Link
 import dev.tpp.link.LinkException
 import dev.tpp.link.LinkState
 import dev.tpp.link.ServerStreamMethod
+import dev.tpp.link.core.LinkConfig
 import dev.tpp.link.core.LinkStatus
 import dev.tpp.link.serve
 import dev.tpp.link.udp.Udp
@@ -127,11 +128,13 @@ suspend fun protoDevice(
 fun withDevice(
     contract: Contract,
     device: suspend (Device, CoroutineScope) -> Unit,
+    deviceConfig: LinkConfig = contract.config,
+    mustOpen: Boolean = true,
     test: suspend (DebugSession, Device) -> Unit,
 ) = runBlocking {
     val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     val (phone, board) = List(2) { DatagramSocket(0) }.let { all -> all.map { it.localPort }.also { all.forEach(DatagramSocket::close) } }
-    val link = Udp.connect("127.0.0.1:$phone", contract.config, scope, UdpOptions(local = InetSocketAddress("127.0.0.1", board)))
+    val link = Udp.connect("127.0.0.1:$phone", deviceConfig, scope, UdpOptions(local = InetSocketAddress("127.0.0.1", board)))
     val peer = Device(link)
     device(peer, scope)
     val target = Target("127.0.0.1:$board", "loopback", Carrier.UDP, localPort = phone)
@@ -139,7 +142,7 @@ fun withDevice(
     try {
         withTimeout(90_000) {
             session.start()
-            assertTrue(session.awaitOpen(20_000), "the session did not open")
+            if (mustOpen) assertTrue(session.awaitOpen(20_000), "the session did not open")
             test(session, peer)
         }
     } finally {

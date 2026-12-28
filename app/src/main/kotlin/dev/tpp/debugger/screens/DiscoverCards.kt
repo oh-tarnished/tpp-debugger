@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.tpp.debugger.engine.contract.Contract
+import dev.tpp.debugger.engine.contract.LIGHT_NAME
 import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
 import dev.tpp.debugger.engine.contract.RAW_THERMOMETER_NAME
 import dev.tpp.debugger.engine.session.Carrier
@@ -87,6 +88,7 @@ internal fun StartCard(
         when {
             target.carrier == Carrier.UDP -> "You added this address."
             target.name == RAW_THERMOMETER_NAME -> "It has the name of the Thermometer example."
+            target.name == LIGHT_NAME -> "It has the name of the build light."
             else -> "It speaks Link, but it does not say which contract it uses. Choose one."
         }
     Column(
@@ -95,7 +97,7 @@ internal fun StartCard(
     ) {
         Heading("What does it speak?")
         Note(why)
-        Choices(CONTRACTS.map(::shortName), chosen, { chosen = it })
+        Choices(CONTRACTS.map { shortName(it).removeSuffix(".proto").removeSuffix(" example") }, chosen, { chosen = it })
         Text(contract.about, style = MaterialTheme.typography.bodyLarge)
         Note("From ${contract.source}")
         BigButton("Start debugging", { onStart(target, contract) }, Modifier.fillMaxWidth().heightIn(min = 60.dp))

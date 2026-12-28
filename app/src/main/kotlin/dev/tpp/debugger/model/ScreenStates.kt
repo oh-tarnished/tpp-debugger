@@ -66,6 +66,14 @@ class FormState(
         return entry.request.fields.associate { it.path to (typed[entry.id to it.path] ?: start[it.path].orEmpty()) }.filterValues(String::isNotEmpty)
     }
 
+    /** Fills in what the device said, but never over what a person typed. */
+    fun fill(
+        entry: Entry,
+        values: Map<String, String>,
+    ) {
+        if (values.keys.none { (entry.id to it) in typed }) values.forEach { (path, value) -> typed[entry.id to path] = value }
+    }
+
     /** Keeps what a person typed. */
     fun type(
         entry: Entry,

@@ -34,3 +34,17 @@ fun Shape.colorFields(): ColorFields? {
 /** What a form starts with for a number of a color: one that can be seen. Null for every other field. */
 internal fun colorStart(field: FieldDescriptor): String? =
     STARTS[field.name]?.takeIf { STARTS.keys.all { field.containingType.findFieldByName(it) != null } }
+
+/** The call that says which color the device shows now, or null when the contract has none. A method named Get changes nothing (AIP-131). */
+fun Contract.colorReader(): Entry? = calls.firstOrNull { it.name.startsWith("Get") && it.request.colorFields() == null && it.reply.colorFields() != null }
+
+/** The color in this answer as texts for the form of [into], by path, or null when the device shows none. */
+fun Decoded.colorFor(
+    from: ColorFields,
+    into: ColorFields,
+): Map<String, String>? {
+    val said = fields.associate { field -> field.name to field.value.takeWhile(Char::isDigit) }.filterValues(String::isNotEmpty)
+    if (from.paths.none(said::containsKey)) return null
+    // Protobuf does not send a zero, so a number that is missing beside the others is one.
+    return listOf(from.hue to into.hue, from.saturation to into.saturation, from.brightness to into.brightness).associate { (at, to) -> to.path to (said[at.path] ?: "0") }
+}

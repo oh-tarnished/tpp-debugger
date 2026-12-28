@@ -97,6 +97,7 @@ this documentation into `docs/assets/screens`:
 | [USB cable](docs/usb.md) | Debug a board that is plugged into the phone |
 | [Encryption](docs/encryption.md) | Protect a link with a key |
 | [Firmware update](docs/firmware.md) | Put a new version on a board |
+| [Saving from the board](docs/saving.md) | See why it is missing and what it needs |
 | [Recordings](docs/recordings.md) | Read a shared recording with another program |
 | [Architecture](docs/architecture.md) | Change the code |
 
@@ -110,7 +111,7 @@ this documentation into `docs/assets/screens`:
 | Your own contract, from files | Works in tests. Android's file picker itself has not been tried on a phone |
 | Encryption | Works in tests on a computer. Not tried with the Keystore of a phone, and **nobody independent has reviewed the design** |
 | Firmware update | Works in tests on a computer, power cuts included. **Never run on a real board.** Only for a link that carries the updates service alone |
-| Saving from the board | Not available yet |
+| Saving from the board | Not available yet: Link has no service for it. [What is needed](docs/saving.md) |
 | gRPC, MCP | Not available yet |
 | A timeline for each call | Planned |
 

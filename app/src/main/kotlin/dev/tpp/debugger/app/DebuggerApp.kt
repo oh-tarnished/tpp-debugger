@@ -26,7 +26,7 @@ fun DebuggerApp(model: DebuggerModel) {
     val current by model.current.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
     BackHandler(navigator.canGoBack) { navigator.back() }
-    MainFrame(navigator.now, navigator.now.tab, { navigator.open(it.root) }) {
+    MainFrame(navigator.now.tab, { navigator.open(it.root) }) {
         when (val screen = navigator.now) {
             Screen.Discover -> DiscoverRoute(model) { adding = true }
             Screen.Targets -> TargetsRoute(model) { adding = true }

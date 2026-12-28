@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 /** The gap between two blocks of a screen. */
 val BlockGap: Dp = 16.dp
 
-/** Room for the floating navigation bar, so that the last block scrolls clear of it: its height, its margin and a gap. */
-private val BarSpace = 104.dp
+/** Room for the floating navigation bar, so that the last block scrolls clear of it: its height of 64, its margin of 16 and a gap of 16. */
+private val BarSpace = 96.dp
 
 /** One screen: a list of blocks that scrolls. It goes on under the navigation bar and the system's own bar. */
 @Composable

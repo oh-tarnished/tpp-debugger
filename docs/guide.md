@@ -1,7 +1,6 @@
 # Guide
 
-The yellow bar at the bottom opens the five places. It slides away while you scroll down and returns when you scroll
-up. Hold an icon to see its name.
+The yellow bar at the bottom opens the five places. It always stays in place. Hold an icon to see its name.
 
 ## Connect to a device
 

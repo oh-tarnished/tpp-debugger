@@ -48,7 +48,7 @@ tools/sync-runtime.sh PATH_TO_RUNTIME_KOTLIN COMMIT
 | --- | --- |
 | `engine/src/test` | Contracts, health, the log, and sessions against a real Link peer |
 | `ScreensTest`, `MainBarTest` | What the screens and the bar do when a person uses them |
-| `ScreenshotTest` | Draws every screen, light and dark. Look at the pictures: it compares nothing by itself |
+| `ScreenshotTest` | Draws every screen, light and dark, and the pictures of these pages. Look at the pictures: it compares nothing by itself |
 | `AppTest` | The whole app against a thermometer over UDP on the same computer |
 
 No test covers Bluetooth.

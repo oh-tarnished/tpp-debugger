@@ -5,7 +5,16 @@ up. Hold an icon to see its name.
 
 ## Connect to a device
 
-<img src="../screenshots/discover-light.png" alt="Discover: a Bluetooth device and an address" width="240"> <img src="../screenshots/discover-permission-light.png" alt="Discover asks for the Bluetooth permission" width="240">
+<table align="center">
+  <tr>
+    <td align="center"><img src="assets/screens/discover.png" alt="Discover: a Bluetooth device and an address" width="260"></td>
+    <td align="center"><img src="assets/screens/discover-permission.png" alt="Discover asks for the Bluetooth permission" width="260"></td>
+  </tr>
+  <tr>
+    <td align="center">Choose a device</td>
+    <td align="center">Allow Bluetooth first</td>
+  </tr>
+</table>
 
 1. Open **Targets**, then **Discover**. Allow Bluetooth when the app asks.
 2. Choose the device. For a device in your network, use **Add address** and write it as `192.168.1.20:4000`. Fill in
@@ -16,7 +25,16 @@ The Bluetooth list shows devices that advertise the Link service, and devices na
 
 ## Health
 
-<img src="../screenshots/health-light.png" alt="No problems found" width="240"> <img src="../screenshots/health-problem-light.png" alt="A call was refused" width="240">
+<table align="center">
+  <tr>
+    <td align="center"><img src="assets/screens/health.png" alt="No problems found" width="260"></td>
+    <td align="center"><img src="assets/screens/health-problem.png" alt="A call was refused" width="260"></td>
+  </tr>
+  <tr>
+    <td align="center">All is well</td>
+    <td align="center">A call was refused</td>
+  </tr>
+</table>
 
 The yellow card gives the verdict for the last two minutes. **Show me where** opens the message that caused a problem.
 
@@ -32,7 +50,16 @@ The yellow card gives the verdict for the last two minutes. **Show me where** op
 
 ## Traffic
 
-<img src="../screenshots/traffic-light.png" alt="The list of messages" width="240"> <img src="../screenshots/message-light.png" alt="One message with its bytes" width="240">
+<table align="center">
+  <tr>
+    <td align="center"><img src="assets/screens/traffic.png" alt="The list of messages" width="260"></td>
+    <td align="center"><img src="assets/screens/message.png" alt="One message with its bytes" width="260"></td>
+  </tr>
+  <tr>
+    <td align="center">The list</td>
+    <td align="center">One message</td>
+  </tr>
+</table>
 
 Every message, newest first. The app keeps the last 2000. Search for a name, a field or a value, or show only calls
 or problems.
@@ -45,14 +72,32 @@ Tap a message to see its bytes. Tap a field to see which bytes hold it.
 
 ## Calls
 
-<img src="../screenshots/calls-light.png" alt="A form for a call" width="240"> <img src="../screenshots/calls-outside-light.png" alt="A value outside the rule" width="240">
+<table align="center">
+  <tr>
+    <td align="center"><img src="assets/screens/calls.png" alt="A form for a call" width="260"></td>
+    <td align="center"><img src="assets/screens/calls-outside.png" alt="A value outside the rule" width="260"></td>
+  </tr>
+  <tr>
+    <td align="center">A form for a call</td>
+    <td align="center">A value outside the rule</td>
+  </tr>
+</table>
 
 The app makes a form for each call in the contract, with its rules. A value outside a rule gets a warning, and the
 button becomes **Send anyway**, so that you can check that the device refuses it.
 
 ## Tools
 
-<img src="../screenshots/tests-light.png" alt="End-to-end tests" width="240"> <img src="../screenshots/break-light.png" alt="Break it" width="240">
+<table align="center">
+  <tr>
+    <td align="center"><img src="assets/screens/tests.png" alt="End-to-end tests" width="260"></td>
+    <td align="center"><img src="assets/screens/break.png" alt="Break it" width="260"></td>
+  </tr>
+  <tr>
+    <td align="center">End-to-end tests</td>
+    <td align="center">Break it</td>
+  </tr>
+</table>
 
 **End-to-end tests** come from the contract:
 
@@ -73,7 +118,14 @@ connection, send a wrong value, call something unknown, or send a packet twice.
 
 ## The device has forgotten this phone
 
-<img src="../screenshots/diagnose-light.png" alt="Diagnose, with the steps to fix it" width="240">
+<table align="center">
+  <tr>
+    <td align="center"><img src="assets/screens/diagnose.png" alt="Diagnose, with the steps to fix it" width="260"></td>
+  </tr>
+  <tr>
+    <td align="center">What is wrong, and how to fix it</td>
+  </tr>
+</table>
 
 This happens after the device was flashed again: it lost its pairing key and the phone kept the old one. Open the
 Bluetooth settings, forget the device, come back and connect again.

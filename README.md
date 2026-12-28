@@ -12,12 +12,22 @@ It is one debugger for every repository of [The Protobuf Project](https://github
 speaks [Link](https://github.com/the-protobuf-project/link), the project's message link between a device and anything
 else. USB, gRPC and MCP are listed in the app as not available yet.
 
-<p align="center">
-<img src="screenshots/health-light.png" alt="Health: no problems found, messages per second, and the counts" width="200">
-<img src="screenshots/traffic-light.png" alt="Traffic: every message, newest first, with its value" width="200">
-<img src="screenshots/message-light.png" alt="One message: its bytes, its fields and how it travelled" width="200">
-<img src="screenshots/tests-light.png" alt="End-to-end tests made from the contract" width="200">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/assets/screens/health.png" alt="Health: no problems found, messages per second, and the counts" width="180"></td>
+    <td align="center"><img src="docs/assets/screens/traffic.png" alt="Traffic: every message, newest first, with its value" width="180"></td>
+    <td align="center"><img src="docs/assets/screens/message.png" alt="One message: its bytes, its fields and how it travelled" width="180"></td>
+    <td align="center"><img src="docs/assets/screens/tests.png" alt="End-to-end tests made from the contract" width="180"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Health</b></td>
+    <td align="center"><b>Traffic</b></td>
+    <td align="center"><b>One message</b></td>
+    <td align="center"><b>End-to-end tests</b></td>
+  </tr>
+</table>
+
+The pictures come from the real screens, drawn by the tests with example data.
 
 ## What it does
 
@@ -51,10 +61,11 @@ wrapper gets everything else.
 ./gradlew :engine:test :app:testDebugUnitTest :app:lintDebug
 ```
 
-83 tests pass. They run on the computer: no phone or emulator is needed. One of them starts the whole app, connects it to a
+101 tests pass. They run on the computer: no phone or emulator is needed. One of them starts the whole app, connects it to a
 thermometer over UDP on the same machine, and runs the end-to-end tests of the contract.
 
-This draws every screen again, light and dark, into [`screenshots`](screenshots):
+This draws every screen again: the whole screens into [`screenshots`](screenshots), light and dark, and the pictures of
+this documentation into `docs/assets/screens`:
 
 ```sh
 ./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true

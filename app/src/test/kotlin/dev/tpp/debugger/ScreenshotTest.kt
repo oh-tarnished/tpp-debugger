@@ -1,8 +1,14 @@
 package dev.tpp.debugger
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.tpp.debugger.app.MainFrame
 import dev.tpp.debugger.app.NothingYet
@@ -50,13 +56,31 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val SETTLE_MS = 700L
+private const val SCREEN = "screen"
 
-/** Draws every screen, light and dark, into the folder screenshots, to compare them with the design. */
+/** What a run of [ScreenshotTest] draws. */
+enum class Look(
+    /** Whether it uses the dark theme. */
+    val dark: Boolean,
+    /** Where the picture of a screen goes. */
+    val file: (String) -> String,
+) {
+    /** The whole screen in light, however long it is, to compare with the design. */
+    LIGHT(false, { "../screenshots/$it-light.png" }),
+
+    /** The same in dark. */
+    DARK(true, { "../screenshots/$it-dark.png" }),
+
+    /** What a phone shows, in dark and always in the same size, for the documentation. */
+    PHONE(true, { "../docs/assets/screens/$it.png" }),
+}
+
+/** Draws every screen in each [Look]. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w412dp-h892dp-xhdpi")
 class ScreenshotTest(
-    private val dark: Boolean,
+    private val look: Look,
 ) {
     /** Holds the screen; its clock stands still, because the loading shapes never stop moving. */
     @get:Rule
@@ -69,12 +93,14 @@ class ScreenshotTest(
     ) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            DebuggerTheme(dark) {
-                MainFrame(tab.root, tab, {}) { content() }
+            DebuggerTheme(look.dark) {
+                Box((if (look == Look.PHONE) Modifier.size(412.dp, 892.dp) else Modifier.fillMaxSize()).testTag(SCREEN)) {
+                    MainFrame(tab.root, tab, {}) { content() }
+                }
             }
         }
         rule.mainClock.advanceTimeBy(SETTLE_MS)
-        rule.onRoot().captureRoboImage("../screenshots/$name-${if (dark) "dark" else "light"}.png")
+        rule.onNodeWithTag(SCREEN).captureRoboImage(look.file(name))
     }
 
     private val heard = Heard(Target("AA:BB:CC:DD:EE:FF", "tpp-thermometer", Carrier.BLUETOOTH), -58)
@@ -182,11 +208,11 @@ class ScreenshotTest(
     @Test
     fun examples() = shot("examples", Tab.TARGETS) { ExamplesScreen({}, {}) }
 
-    /** Light and dark. */
+    /** Every look. */
     companion object {
-        /** The values of dark. */
+        /** The looks. */
         @JvmStatic
-        @ParameterizedRobolectricTestRunner.Parameters(name = "dark={0}")
-        fun parameters(): List<Any> = listOf(false, true)
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun parameters(): List<Any> = Look.entries
     }
 }

@@ -2,14 +2,19 @@ package dev.tpp.debugger.model
 
 import dev.tpp.debugger.engine.contract.BadValue
 import dev.tpp.debugger.engine.contract.Entry
+import dev.tpp.debugger.engine.contract.colorFields
+import dev.tpp.debugger.engine.contract.colorFor
+import dev.tpp.debugger.engine.contract.colorReader
 import dev.tpp.debugger.engine.firmware.Firmware
 import dev.tpp.debugger.engine.health.Health
 import dev.tpp.debugger.engine.log.LogEvent
 import dev.tpp.debugger.engine.session.DebugSession
 import dev.tpp.debugger.engine.session.Outcome
+import dev.tpp.debugger.engine.session.Status
 import dev.tpp.debugger.engine.tests.BreakIt
 import dev.tpp.debugger.engine.tests.TestRunner
 import dev.tpp.debugger.engine.tests.Trouble
+import dev.tpp.debugger.engine.tests.startValues
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -17,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -56,6 +62,8 @@ class SessionHolder(
 
     /** What is filled in on the calls screen. */
     val form: FormState = FormState(session.contract)
+
+    private val colorJob: Job = scope.launch { startAtItsColor() }
 
     /** The session now, renewed four times a second while somebody looks. */
     val view: StateFlow<SessionView> =
@@ -186,9 +194,22 @@ class SessionHolder(
     /** Puts a mark into the traffic. */
     fun mark(): Unit = session.tracker.note("Mark", "You marked this moment")
 
+    /** Once the session is open, the sliders for a color start at the color that the device shows. */
+    private suspend fun startAtItsColor() {
+        val reader = session.contract.colorReader() ?: return
+        val from = reader.reply.colorFields() ?: return
+        session.status.first { it is Status.Open && it.sameContract }
+        val said = session.call(reader, reader.request.encode(startValues(reader))).answers.lastOrNull() ?: return
+        for (entry in session.contract.calls) {
+            val into = entry.request.colorFields() ?: continue
+            said.colorFor(from, into)?.let { form.fill(entry, it) }
+        }
+    }
+
     /** Ends the session; what it recorded stays. */
     suspend fun close() {
         followJob.cancel()
+        colorJob.cancel()
         testJob?.cancel()
         withTimeoutOrNull(SET_BACK_MS) { testJob?.join() }
         session.close()

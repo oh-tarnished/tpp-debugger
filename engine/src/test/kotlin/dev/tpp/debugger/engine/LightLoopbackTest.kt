@@ -3,6 +3,9 @@ package dev.tpp.debugger.engine
 import dev.tpp.debugger.engine.contract.Contract
 import dev.tpp.debugger.engine.contract.ProtoContract
 import dev.tpp.debugger.engine.contract.RAW_THERMOMETER
+import dev.tpp.debugger.engine.contract.colorFields
+import dev.tpp.debugger.engine.contract.colorFor
+import dev.tpp.debugger.engine.contract.colorReader
 import dev.tpp.debugger.engine.session.Outcome
 import dev.tpp.debugger.engine.session.Status
 import dev.tpp.link.CallFailed
@@ -49,6 +52,19 @@ class LightLoopbackTest {
             assertTrue(good.answers.single().fields.any { it.name == "color.hue_degrees" && it.value.startsWith("210") })
             assertEquals(Outcome.REFUSED, session.call(show, show.request.encode(color + ("color.hue_degrees" to "360"))).outcome)
         }
+
+    @Test
+    fun theSlidersStartAtTheColorThatTheLightShows() {
+        val reader = checkNotNull(light.colorReader())
+        assertEquals("GetLight", reader.name)
+        val from = checkNotNull(reader.reply.colorFields())
+        val into = checkNotNull(light.calls.first { it.name == "ShowColor" }.request.colorFields())
+
+        fun said(vararg values: Pair<String, String>) = reader.reply.decode(reader.reply.encode(mapOf("name" to "light", *values))).colorFor(from, into)
+        assertEquals(listOf("280", "100", "60"), said("color.hue_degrees" to "280", "color.saturation_percent" to "100", "color.brightness_percent" to "60")?.values?.toList())
+        assertEquals(listOf("0", "0", "60"), said("color.brightness_percent" to "60")?.values?.toList())
+        assertEquals(null, said("phase" to "PASSED"))
+    }
 
     @Test
     fun theOtherContractsOpenButSayThatTheyDiffer() {

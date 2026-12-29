@@ -4,7 +4,7 @@
 
 <p align="center">An Android app that shows what a device says, message by message,<br>and tests the device against its own contract.</p>
 
-> **Status: draft, version 0.1.8.** It works in tests on a computer, against a real Link peer over UDP on the same
+> **Status: draft, version 0.1.9.** It works in tests on a computer, against a real Link peer over UDP on the same
 > machine and over a pretend USB cable. **The app has not yet been used on a phone with a device.** Its Bluetooth part is
 > compiled and checked by lint only.
 
